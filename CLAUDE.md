@@ -76,7 +76,7 @@ This folder is a git repo on DXX-Rebirth (remote `upstream`, full history;
   `~/.local/share/pedigree-tools`, PhysicsFS 3.2.0 built static into
   `build/deps` (sha256 1991500e...d560).
 
-Releases (from v0.9.0, 2026-11-28): a `v*` tag runs
+Releases (from v0.9.0, 2026-11-28): set `PEDIGREE_VERSION` in `term/pedigree_term.h` first (the smoke test checks the menu shows it), then a `v*` tag runs
 `.github/workflows/release.yml` (DXX-Rebirth's own workflows are gone):
 Linux x86-64 and ARM64 on Ubuntu 22.04 with GCC 14 from the toolchain PPA
 (the engine needs C++23 deducing this, so GCC 13 is too old).
