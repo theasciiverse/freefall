@@ -15,7 +15,7 @@
 #pragma once
 
 /* Shown on the main menu and in the log. */
-#define PEDIGREE_VERSION "0.10.1"
+#define PEDIGREE_VERSION "0.10.2"
 
 namespace pedigree {
 

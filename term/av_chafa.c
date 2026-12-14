@@ -10,6 +10,7 @@
 #include "av_term.h"
 
 #include <chafa.h>
+#include <stdlib.h>
 #include <string.h>
 
 static ChafaCanvas *canvas;
@@ -123,6 +124,29 @@ static void chafa_frame(const uint8_t *rgb, int w, int h, int stride)
 
     if (!canvas)
         return;
+    /* chafa before 1.12.5 (the release builds link Ubuntu 22.04's 1.8)
+     * misreads rows whose length is not a multiple of 4 bytes (chafa
+     * github#141): the picture shears and its colours fringe. Rows of
+     * w * 3 bytes are copied into rows padded to a multiple of 4. */
+    if (stride % 4 != 0) {
+        static uint8_t *padded;
+        static size_t padded_size;
+        int y, pstride = (stride + 3) & ~3;
+        size_t need = (size_t)pstride * (size_t)h;
+
+        if (padded_size < need) {
+            free(padded);
+            padded = malloc(need);
+            padded_size = padded ? need : 0;
+            if (!padded)
+                return;
+        }
+        for (y = 0; y < h; y++)
+            memcpy(padded + (size_t)y * pstride, rgb + (size_t)y * stride,
+                   (size_t)w * 3);
+        rgb = padded;
+        stride = pstride;
+    }
     chafa_canvas_draw_all_pixels(canvas, CHAFA_PIXEL_RGB8, rgb, w, h, stride);
     s = chafa_canvas_print(canvas, term_info);
     if (!s)
