@@ -2130,7 +2130,10 @@ struct picture_menu_items
 	picture_menu_items()
 	{
 		const auto now = pedigree::term_picture();
-		for (int n = 0; n < pedigree::term_picture_count; ++n)
+		/* Mosaic (7) is listed after Sextants; the numbers stay as saved. */
+		static constexpr int order[] = {0, 1, 7, 6, 2, 3, 4, 5};
+		static_assert(std::size(order) == pedigree::term_picture_count);
+		for (const int n : order)
 		{
 			if (!pedigree::term_picture_available(n))
 				continue;

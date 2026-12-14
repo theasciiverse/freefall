@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 
-enum { AV_SYM_ASCII, AV_SYM_BLOCK, AV_SYM_FINE };
+enum { AV_SYM_ASCII, AV_SYM_BLOCK, AV_SYM_FINE, AV_SYM_MOSAIC };
 enum { AV_COLOR_MONO, AV_COLOR_16, AV_COLOR_256, AV_COLOR_TRUE };
 
 typedef struct {
@@ -42,8 +42,8 @@ const char *av_backend_names(void);
 
 /* Picture numbers.  They are the menu order and are saved, so they are
  * only ever appended to: 0 half, 1 sextant, 2 chafa fine, 3 chafa block,
- * 4 chafa ASCII, 5 caca, 6 Braille. */
-#define AV_PICTURE_COUNT 7
+ * 4 chafa ASCII, 5 caca, 6 Braille, 7 mosaic (chafa with wedges). */
+#define AV_PICTURE_COUNT 8
 /* -1 when the backend has no number. */
 int av_picture_of(const av_backend *be, int symbols);
 /* The backend for picture n, or NULL when it is not compiled in.  *symbols

@@ -103,7 +103,9 @@ Aftershock). Tests always pass `-nosound -nomusic` and a scratch `HOME`.
 Pictures, keys, the pilot prompt and the menus work (2026-11-27).
 
 Picture and resolution: Options, Graphics, Picture... lists the pictures
-built in (half blocks, sextants, chafa three ways, caca, Braille); the
+built in (half blocks, sextants, Mosaic, Braille, chafa three ways, caca;
+Mosaic, picture 7 since 2026-12-14, is chafa with blocks, sextants and
+the diagonal wedges only, `--video=chafa --symbols=mosaic`); the
 choice is saved as `picture=N` in `~/.d2x-rebirth/pedigree.cfg` and
 `--video=` overrides it. The engine resolution always follows the terminal
 and the picture (`choose_resolution` in term/gr.cpp: square pixels, a whole

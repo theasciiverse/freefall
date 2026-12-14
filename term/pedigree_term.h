@@ -43,6 +43,6 @@ int term_picture();
 bool term_picture_available(int n);
 const char *term_picture_name(int n);
 void term_set_picture(int n);
-constexpr int term_picture_count = 7;
+constexpr int term_picture_count = 8;
 
 }

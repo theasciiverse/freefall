@@ -40,6 +40,15 @@ static int build(const av_config *cfg)
     case AV_SYM_BLOCK:
         tags = CHAFA_SYMBOL_TAG_BLOCK | CHAFA_SYMBOL_TAG_SPACE;
         break;
+    case AV_SYM_MOSAIC:
+        /* Shapes that are pure geometry, the same in every font and drawn
+         * by most terminals themselves: blocks, halves, quadrants,
+         * sextants and the diagonal wedges of Symbols for Legacy
+         * Computing (chafa has had wedges since 1.8). */
+        tags = CHAFA_SYMBOL_TAG_BLOCK | CHAFA_SYMBOL_TAG_SPACE |
+               CHAFA_SYMBOL_TAG_HALF | CHAFA_SYMBOL_TAG_QUAD |
+               CHAFA_SYMBOL_TAG_SEXTANT | CHAFA_SYMBOL_TAG_WEDGE;
+        break;
     default:
         tags = CHAFA_SYMBOL_TAG_BLOCK | CHAFA_SYMBOL_TAG_SPACE |
                CHAFA_SYMBOL_TAG_HALF | CHAFA_SYMBOL_TAG_QUAD |

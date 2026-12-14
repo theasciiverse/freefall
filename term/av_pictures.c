@@ -33,6 +33,7 @@ static const struct {
     { "chafa", AV_SYM_ASCII },
     { "caca", -1 },
     { "braille", -1 },
+    { "chafa", AV_SYM_MOSAIC },
 };
 
 void av_config_init(av_config *cfg)

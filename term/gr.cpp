@@ -94,6 +94,8 @@ int symbols_by_name(const char *s)
 		return AV_SYM_ASCII;
 	if (!std::strcmp(s, "block"))
 		return AV_SYM_BLOCK;
+	if (!std::strcmp(s, "mosaic"))
+		return AV_SYM_MOSAIC;
 	return AV_SYM_FINE;
 }
 
@@ -386,7 +388,7 @@ const char *term_picture_name(int n)
 {
 	static const char *const names[AV_PICTURE_COUNT] = {
 		"Half blocks", "Sextants", "Chafa fine", "Chafa blocks",
-		"Chafa ASCII", "Caca", "Braille",
+		"Chafa ASCII", "Caca", "Braille", "Mosaic",
 	};
 	return (n >= 0 && n < AV_PICTURE_COUNT) ? names[n] : "";
 }
