@@ -91,6 +91,16 @@ build locally in `docker run ubuntu:22.04` (`--memory=4g`) on a fresh
 clone. Our tags are plain `vX.Y.Z`; the upstream remote's tags are
 DXX-Rebirth's, so never `git push --tags`, push our tag by name.
 
+macOS and Windows (looked at 2026-12-22, not started): Aftershock ships
+both with the same frontend, so the way is its ports of the shared files:
+its `src/av_term.c`, `av_keys.c`, `av_clock.h` (termios on macOS, the
+Windows console in VT mode) brought into `term/` (ours have drifted:
+`av_term.c` differs by about 400 lines, `av_overlay.c` by 800), chafa and
+caca left out there as Aftershock does (no static GLib), SDL2 and
+SDL2_mixer static from the pinned tarballs, and SCons on the macOS runners
+and in MSYS2 (clang; the engine needs C++23 deducing this, so the compiler
+must be new enough). Saves would go to `%LOCALAPPDATA%\pedigree`.
+
 Build and run (always under the 4G scope, as in Aftershock):
 
     export PKG_CONFIG_PATH=$PWD/build/deps/lib/pkgconfig
