@@ -8,6 +8,8 @@ void d_set_exception_handler()
 #else
 #include <array>
 #include <cstdint>
+#include <cstdio>	// Pedigree: libc++ includes neither through the others
+#include <string>
 #include <exception>
 #include <stdexcept>
 #include <windows.h>

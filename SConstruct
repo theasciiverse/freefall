@@ -5135,24 +5135,40 @@ class DXXArchive(DXXCommon):
 'common/arch/sdl/digi_mixer_music.cpp',
 'common/arch/sdl/jukebox.cpp',
 ))
+	# Pedigree: the terminal build never opens a message box (a warning
+	# box would stop the game behind the terminal); the SDL file's term
+	# path logs warnings and hands fatal errors to the terminal layer.
 	class Win32PlatformSettings(DXXCommon.Win32PlatformSettings):
 		__get_platform_objects = LazyObjectConstructor.create_lazy_object_getter((
 'common/arch/win32/except.cpp',
+))
+		__get_messagebox_objects = LazyObjectConstructor.create_lazy_object_getter((
 'common/arch/win32/messagebox.cpp',
+))
+		__get_term_messagebox_objects = LazyObjectConstructor.create_lazy_object_getter((
+'common/arch/sdl/messagebox.cpp',
 ))
 		__get_sdl2_objects = LazyObjectConstructor.create_lazy_object_getter((
 'common/arch/win32/rbaudio.cpp',
 ))
 		def get_platform_objects(self):
 			result = self.__get_platform_objects()
+			result += (self.__get_term_messagebox_objects() if self.user_settings.term else self.__get_messagebox_objects())
 			if self.user_settings.sdl2:
 				result += self.__get_sdl2_objects()
 			return result
 
 	class DarwinPlatformSettings(DXXCommon.DarwinPlatformSettings):
-		get_platform_objects = LazyObjectConstructor.create_lazy_object_getter((
+		__get_platform_objects = LazyObjectConstructor.create_lazy_object_getter((
 			'common/arch/cocoa/messagebox.mm',
 		))
+		__get_term_messagebox_objects = LazyObjectConstructor.create_lazy_object_getter((
+'common/arch/sdl/messagebox.cpp',
+))
+		def get_platform_objects(self):
+			if self.user_settings.term:
+				return self.__get_term_messagebox_objects()
+			return self.__get_platform_objects()
 
 	class LinuxPlatformSettings(DXXCommon.LinuxPlatformSettings):
 		__get_sdl2_objects = LazyObjectConstructor.create_lazy_object_getter((

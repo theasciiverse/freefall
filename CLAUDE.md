@@ -91,15 +91,27 @@ build locally in `docker run ubuntu:22.04` (`--memory=4g`) on a fresh
 clone. Our tags are plain `vX.Y.Z`; the upstream remote's tags are
 DXX-Rebirth's, so never `git push --tags`, push our tag by name.
 
-macOS and Windows (looked at 2026-12-22, not started): Aftershock ships
-both with the same frontend, so the way is its ports of the shared files:
-its `src/av_term.c`, `av_keys.c`, `av_clock.h` (termios on macOS, the
-Windows console in VT mode) brought into `term/` (ours have drifted:
-`av_term.c` differs by about 400 lines, `av_overlay.c` by 800), chafa and
-caca left out there as Aftershock does (no static GLib), SDL2 and
-SDL2_mixer static from the pinned tarballs, and SCons on the macOS runners
-and in MSYS2 (clang; the engine needs C++23 deducing this, so the compiler
-must be new enough). Saves would go to `%LOCALAPPDATA%\pedigree`.
+macOS and Windows (from v0.10.3, 2026-12-23): `asciiverse/build-port.sh`
+builds them the way build.sh builds Linux, from the same pinned SDL2,
+SDL2_mixer and PhysicsFS, with clang, no chafa or libcaca, no libpng
+(screenshots off) and no LTO. The release workflow makes the hog once
+(`data` job). macOS: both architectures on the Intel runner (ARM64
+cross-compiled with -arch), macOS 11 and newer, system frameworks only;
+smoke-tested on x86-64 only. Windows: in MSYS2 (UCRT64 on windows-2025,
+CLANGARM64 on windows-11-arm), one static console .exe, smoke-tested in
+ConPTY by `asciiverse/smoke-windows.py`. The terminal layer is
+Aftershock's portable one (av_term.c: termios on POSIX, the console in VT
+mode on Windows; av_clock.h, av_keys.c, av_evdev.c to match).
+`term/pedigree_home.c` does on Windows what the start script does
+elsewhere: `D2X_REBIRTH_HOME` = `%LOCALAPPDATA%\pedigree\` and
+`-hogdir` = `data\` beside the program (physfsx.cpp reads the variable
+on Windows in the term build). Engine changes for it, marked `Pedigree:`:
+the term build uses the SDL message box file's term path on macOS and
+Windows too (no message box can block the game), a console program
+(`-mconsole`), the x86 crash handler stubbed on ARM64 (except.cpp),
+nvparse.h without libstdc++'s `.base()`, and the make_unique configure
+tests discard their results (libc++ marks them nodiscard). Local check
+on rover: the Windows builds cross-compile with llvm-mingw.
 
 Build and run (always under the 4G scope, as in Aftershock):
 

@@ -240,23 +240,18 @@ jobs:
           sh asciiverse/stage.sh
 
       - name: Smoke test
-        # the staged game in a console of its own, silent: it must keep
-        # running and start its log in %LOCALAPPDATA%\pedigree (the
-        # catalog's smoke test then plays it in a pseudo console)
+        # the staged game in a pseudo console (ConPTY), 100x30, silent: a
+        # pilot is made and the main menu comes up with our version on it;
+        # pilots and settings in %LOCALAPPDATA%\pedigree
         shell: pwsh
         run: |
+          python -m pip install --quiet pywinpty
           $env:LOCALAPPDATA = "$env:RUNNER_TEMP\h"
-          $env:PEDIGREE_TEXTLOG = "$env:RUNNER_TEMP\text.txt"
           New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
-          $p = Start-Process -FilePath stage\pedigree.exe -ArgumentList '-nosound','-nomusic' -PassThru
-          Start-Sleep -Seconds 20
-          $alive = -not $p.HasExited
-          if (-not $alive) { "exited with $($p.ExitCode)" }
-          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          Get-ChildItem -Recurse "$env:LOCALAPPDATA\pedigree" -ErrorAction SilentlyContinue | Format-Table FullName
-          if (Test-Path $env:PEDIGREE_TEXTLOG) { Get-Content $env:PEDIGREE_TEXTLOG | Select-Object -First 20 }
-          Get-Content "$env:LOCALAPPDATA\pedigree\gamelog.txt" -ErrorAction SilentlyContinue | Select-Object -Last 30
-          if (-not $alive) { exit 1 }
+          $v = if ($env:TAG -like 'v*') { $env:TAG.Substring(1) } else { '' }
+          python asciiverse/smoke-windows.py stage\pedigree.exe "$env:RUNNER_TEMP\text.txt" "$v"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem -Recurse "$env:LOCALAPPDATA\pedigree" | Format-Table FullName
           if (-not (Test-Path "$env:LOCALAPPDATA\pedigree\gamelog.txt")) { exit 1 }
 
       - name: Package for av
@@ -272,7 +267,8 @@ jobs:
 
   release:
     needs: [build, macos, windows]
-    if: startsWith(inputs.tag || github.ref_name, 'v')
+    # Linux and Windows must pass; macOS ships when its build passed
+    if: ${{ always() && startsWith(inputs.tag || github.ref_name, 'v') && needs.build.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
