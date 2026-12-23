@@ -4282,7 +4282,8 @@ class DXXCommon(LazyObjectConstructor):
 		def adjust_environment(self,program,env):
 			env.Append(
 				CPPDEFINES = ['_WIN32', 'WIN32_LEAN_AND_MEAN'],
-				LINKFLAGS = ['-mwindows'],
+				# Pedigree: the terminal build is a console program
+				LINKFLAGS = ['-mconsole' if self.user_settings.term else '-mwindows'],
 			)
 	class DarwinPlatformSettings(_PlatformSettings):
 		# Darwin targets include Objective-C (not Objective-C++) code to
@@ -5669,18 +5670,23 @@ class DXXProgram(DXXCommon):
 			env.Append(LIBS = ['pthread'], CPPPATH = ['term'])
 			# The shared Asciiverse frontend is C; Rebirth's environment only
 			# knows C++, so it gets a plain C environment of its own.
+			# CC and CFLAGS from the environment: the compiler a release
+			# names (and on macOS its -arch) reaches the C files too.
 			cenv = Environment(ENV = os.environ.copy(), tools = ('gcc', 'ar'),
-				CFLAGS = ['-std=gnu99', '-O2', '-g', '-Wall', '-Wextra', '-pthread'],
+				CC = os.environ.get('CC', 'gcc'),
+				CFLAGS = ['-std=gnu99', '-O2', '-g', '-Wall', '-Wextra', '-pthread'] + os.environ.get('CFLAGS', '').split(),
 				CPPPATH = ['term'])
 			csources = ['term/av_evdev.c', 'term/av_half.c', 'term/av_keys.c',
 				'term/av_look.c', 'term/av_overlay.c', 'term/av_pictures.c',
-				'term/av_pointer.c', 'term/av_render.c', 'term/av_term.c']
-			# chafa and libcaca pictures when installed, as in Aftershock.
-			# A release links them statically: PKG_CONFIG names a pkg-config
-			# that adds --static (asciiverse/build.sh).
+				'term/av_pointer.c', 'term/av_render.c', 'term/av_term.c',
+				'term/pedigree_home.c']
+			# chafa and libcaca pictures when installed, as in Aftershock,
+			# and on Linux only, as there (no static GLib on macOS or
+			# Windows).  A release links them statically: PKG_CONFIG names
+			# a pkg-config that adds --static (asciiverse/build.sh).
 			pkgconfig = os.environ.get('PKG_CONFIG', 'pkg-config')
 			for lib, define, src in (('chafa', 'AV_HAVE_CHAFA', 'term/av_chafa.c'), ('caca', 'AV_HAVE_CACA', 'term/av_caca.c')):
-				if subprocess.call([pkgconfig, '--exists', lib]) == 0:
+				if user_settings._enumerated_host_platform == host_platform.linux and subprocess.call([pkgconfig, '--exists', lib]) == 0:
 					cenv.ParseConfig(f'{pkgconfig} --cflags {lib}')
 					cenv.Append(CPPDEFINES = [define])
 					env.ParseConfig(f'{pkgconfig} --libs {lib}')

@@ -1,0 +1,123 @@
+#!/bin/sh
+# Builds Pedigree for a release on macOS and on Windows (in MSYS2), as
+# asciiverse/build.sh does on Linux. Leaves build/release/pedigree (macOS)
+# or build/release/pedigree.exe (Windows).
+#
+# The game data, build/data/pedigree.hog, is the same everywhere: the
+# release workflow makes it once on Linux and puts it there first; without
+# it this script makes it (Python 3 with numpy and Pillow).
+#
+# SDL2, SDL2_mixer (stb_vorbis only) and PhysicsFS are built static from
+# the same pinned sources as on Linux. No chafa and no libcaca here, as in
+# Aftershock (no static GLib on these systems); no libpng (screenshots
+# off). The terminal layer (term/) speaks to a POSIX terminal on macOS and
+# to the Windows console in VT mode on Windows.
+#
+# macOS: ARCH is arm64 or x86_64 (default: the machine's), for macOS 11
+# and newer; the binary links only system libraries and frameworks.
+# Windows: one .exe linked with -static: system DLLs only. CC and CXX name
+# the compiler (clang and clang++; the engine needs C++23).
+set -eu
+cd "$(dirname "$0")/.."
+ROOT=$PWD
+R=$ROOT/build/rel
+P=$R/prefix
+mkdir -p "$R/src" "$P/lib"
+
+case $(uname -s) in
+Darwin) OS=macos ;;
+MINGW* | MSYS* | CYGWIN*) OS=windows ;;
+*) echo "build-port.sh: macOS and Windows only (Linux: asciiverse/build.sh)" >&2; exit 1 ;;
+esac
+CC=${CC:-clang}
+CXX=${CXX:-clang++}
+
+if [ $OS = macos ]; then
+    ARCH=${ARCH:-$(uname -m)}
+    export MACOSX_DEPLOYMENT_TARGET=11.0
+    ARCHFLAGS="-arch $ARCH -mmacosx-version-min=11.0"
+    GEN="Unix Makefiles"
+    CMAKE_OS="-DCMAKE_OSX_ARCHITECTURES=$ARCH -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0"
+    sumcheck() { shasum -a 256 -c -; }
+else
+    ARCHFLAGS=
+    GEN=Ninja
+    CMAKE_OS=
+    sumcheck() { sha256sum -c -; }
+fi
+
+fetch() {    # url file sha256
+    [ -f "$R/src/$2" ] || curl -sSL --retry 5 -o "$R/src/$2" "$1"
+    echo "$3  $R/src/$2" | sumcheck
+}
+fetch https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz \
+    SDL2-2.32.10.tar.gz 5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
+fetch https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.1/SDL2_mixer-2.8.1.tar.gz \
+    SDL2_mixer-2.8.1.tar.gz cb760211b056bfe44f4a1e180cc7cb201137e4d1572f2002cc1be728efd22660
+fetch https://github.com/icculus/physfs/archive/refs/tags/release-3.2.0.tar.gz \
+    physfs-3.2.0.tar.gz 1991500eaeb8d5325e3a8361847ff3bf8e03ec89252b7915e1f25b3f8ab5d560
+
+cmake_lib() {    # tarball folder options...
+    t=$1 d=$2; shift 2
+    rm -rf "$R/$d" && tar -xzf "$R/src/$t" -C "$R"
+    # shellcheck disable=SC2086
+    cmake -S "$R/$d" -B "$R/$d/out" -G "$GEN" -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
+        -DCMAKE_INSTALL_PREFIX="$P" -DCMAKE_INSTALL_LIBDIR=lib \
+        -DCMAKE_PREFIX_PATH="$P" -DCMAKE_POSITION_INDEPENDENT_CODE=ON $CMAKE_OS "$@" >/dev/null
+    cmake --build "$R/$d/out" -j4 >/dev/null
+    cmake --install "$R/$d/out" >/dev/null
+}
+# SDL draws nothing (its dummy video driver; the picture is the
+# terminal's): no GL, Vulkan, Metal or Direct3D. Sound, timers, events and
+# game controllers stay as SDL builds them for the system.
+[ -f "$P/lib/libSDL2.a" ] || cmake_lib SDL2-2.32.10.tar.gz SDL2-2.32.10 \
+    -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF -DSDL2_DISABLE_SDL2MAIN=OFF \
+    -DSDL_OPENGL=OFF -DSDL_OPENGLES=OFF -DSDL_VULKAN=OFF -DSDL_METAL=OFF \
+    -DSDL_RENDER_METAL=OFF -DSDL_RENDER_D3D=OFF -DSDL_OFFSCREEN=OFF -DSDL_DUMMYVIDEO=ON
+[ -f "$P/lib/libSDL2_mixer.a" ] || cmake_lib SDL2_mixer-2.8.1.tar.gz SDL2_mixer-2.8.1 \
+    -DBUILD_SHARED_LIBS=OFF -DSDL2MIXER_SAMPLES=OFF -DSDL2MIXER_VENDORED=OFF \
+    -DSDL2MIXER_VORBIS=STB -DSDL2MIXER_OPUS=OFF -DSDL2MIXER_FLAC=OFF \
+    -DSDL2MIXER_MOD=OFF -DSDL2MIXER_MIDI=OFF -DSDL2MIXER_MP3=OFF \
+    -DSDL2MIXER_WAVPACK=OFF -DSDL2MIXER_GME=OFF
+[ -f "$P/lib/libphysfs.a" ] || cmake_lib physfs-3.2.0.tar.gz physfs-release-3.2.0 \
+    -DPHYSFS_BUILD_SHARED=OFF -DPHYSFS_BUILD_STATIC=ON -DPHYSFS_BUILD_TEST=OFF \
+    -DPHYSFS_BUILD_DOCS=OFF
+# Windows: SDL's pkg-config file asks for a window program (-mwindows);
+# Pedigree is a console program (SConstruct gives -mconsole).
+if [ $OS = windows ]; then
+    for pc in "$P"/lib/pkgconfig/sdl2.pc "$P"/lib/pkgconfig/SDL2_mixer.pc; do
+        [ -f "$pc" ] && sed -i 's/ -mwindows//g' "$pc"
+    done
+fi
+
+# pkg-config always asked for static flags, from our prefix only
+cat > "$R/pkg-config" <<EOF
+#!/bin/sh
+PKG_CONFIG_PATH=$P/lib/pkgconfig PKG_CONFIG_LIBDIR=$P/lib/pkgconfig exec pkg-config --static "\$@"
+EOF
+chmod +x "$R/pkg-config"
+
+[ -f build/data/pedigree.hog ] || python3 -m tools.pdc.build
+
+if [ $OS = macos ]; then
+    LINKFLAGS="$ARCHFLAGS -L$P/lib"
+    EXTRA="macos_add_frameworks=0"
+    OUT=build/release/pedigree
+else
+    LINKFLAGS="-L$P/lib -static"
+    RC=$(command -v windres || command -v llvm-windres)
+    EXTRA="RC=$RC"
+    OUT=build/release/pedigree.exe
+fi
+# C files (term/) take CC and CFLAGS from the environment (SConstruct)
+export CC CFLAGS="$ARCHFLAGS"
+# shellcheck disable=SC2086
+PKG_CONFIG=$R/pkg-config ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
+    sdlimage=0 screenshot=none use_tracker=0 builddir=build/release \
+    PKG_CONFIG="$R/pkg-config" CXX="$CXX" CXXFLAGS="-O2 $ARCHFLAGS" \
+    LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA
+src=build/release/d2x-rebirth/d2x-rebirth
+[ -f "$src" ] || src=$src.exe
+cp "$src" "$OUT"
+strip "$OUT" 2>/dev/null || llvm-strip "$OUT"

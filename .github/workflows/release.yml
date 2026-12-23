@@ -4,10 +4,16 @@
 # archive holds the start script, the binary in lib/, the game data in
 # data/, and the licences (asciiverse/stage.sh).
 #
-# Tags look like v0.9.0: our own version. Linux only, glibc, built on
+# Tags look like v0.9.0: our own version. Linux: glibc, built on
 # Ubuntu 22.04 so it runs on glibc 2.35 and newer, with GCC 14 from the
 # toolchain PPA (the engine needs C++23); the binary links libc and libm
 # only (asciiverse/build.sh).
+# macOS (x86-64 and ARM64, 11.0 and newer, both built on the Intel runner,
+# ARM64 cross-compiled) and Windows (x86-64 and ARM64, in MSYS2 with
+# clang): asciiverse/build-port.sh, the same terminal frontend without
+# chafa and libcaca, from the game data the data job makes once.
+# A manual run on a branch (tag: the branch) builds and tests, and
+# publishes nothing.
 
 name: release
 
@@ -86,8 +92,175 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  data:
+    # the game data, the same on every system (tools/pdc)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Build the hog
+        run: |
+          pip3 install numpy pillow
+          python3 -m tools.pdc.build
+          ls -l build/data
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-data
+          path: build/data/pedigree.hog
+
+  macos:
+    needs: [data]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-apple-darwin, arch: x86_64 }
+          - { target: aarch64-apple-darwin, arch: arm64 }
+    # both on Intel (GitHub's ARM Mac runners were oversubscribed,
+    # 2026-12-22): ARM64 is cross-compiled, the build runs nothing it built
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-data
+          path: build/data
+
+      - name: Tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install scons==4.11.1
+          command -v pkg-config || brew install pkgconf
+          clang++ --version
+
+      - name: Build
+        run: |
+          ARCH=${{ matrix.arch }} SCONS="$RUNNER_TEMP/venv/bin/scons" sh asciiverse/build-port.sh
+          file build/release/pedigree
+          lipo -archs build/release/pedigree | grep -x ${{ matrix.arch }}
+          otool -L build/release/pedigree
+          # system libraries and frameworks only
+          ! otool -L build/release/pedigree | tail -n +2 | grep -v -E '^\s*(/usr/lib/|/System/Library/)'
+
+      - name: Smoke test
+        # x86-64 only (this Intel runner does not run ARM64): the staged
+        # game in a 100x30 pseudo-terminal, silent; the main menu comes up
+        # with our version on it
+        if: matrix.arch == 'x86_64'
+        run: |
+          sh asciiverse/stage.sh
+          export HOME="$RUNNER_TEMP/home" XDG_STATE_HOME="$RUNNER_TEMP/state"
+          mkdir -p "$HOME"
+          (sleep 4; printf 'ace\r'; sleep 4) | PEDIGREE_TEXTLOG="$RUNNER_TEMP/text.txt" script -q smoke.out sh -c \
+            'stty cols 100 rows 30; perl -e "alarm shift; exec @ARGV" 10 stage/pedigree -nosound -nomusic' \
+            >/dev/null 2>&1 || true
+          v=${TAG#v}; case $TAG in v*) ;; *) v= ;; esac
+          grep -a "Pedigree $v" "$RUNNER_TEMP/text.txt" || { cat "$RUNNER_TEMP/text.txt"; cat -v smoke.out | tail -20; exit 1; }
+          ls "$XDG_STATE_HOME/pedigree"
+
+      - name: Package for av
+        run: |
+          [ -d stage ] || sh asciiverse/stage.sh
+          mkdir -p dist
+          tar -czf "dist/$ID-${{ matrix.target }}.tar.gz" -C stage .
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  windows:
+    needs: [data]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-gnu, runner: windows-2025, msystem: UCRT64 }
+          - { target: aarch64-pc-windows-gnu, runner: windows-11-arm, msystem: CLANGARM64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-data
+          path: build/data
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: false
+          install: zip
+          pacboy: >-
+            clang:p llvm:p cmake:p ninja:p pkgconf:p python:p
+
+      - name: Tools
+        run: |
+          v=$(cygpath -u "$RUNNER_TEMP")/venv
+          python -m venv "$v"
+          py=$(ls "$v"/bin/python.exe "$v"/bin/python "$v"/Scripts/python.exe 2>/dev/null | head -1)
+          "$py" -m pip install scons==4.11.1
+          echo "SCONS=$py -m SCons" >> "$GITHUB_ENV"
+          clang++ --version
+
+      - name: Build
+        run: |
+          CC=clang CXX=clang++ sh asciiverse/build-port.sh
+          file build/release/pedigree.exe
+          # system DLLs only
+          llvm-objdump -p build/release/pedigree.exe | grep 'DLL Name'
+          ! llvm-objdump -p build/release/pedigree.exe | grep 'DLL Name' | grep -v -i -E 'kernel32|msvcrt|api-ms-win-|ucrtbase|winmm|ws2_32|wsock32|ole32|oleaut32|user32|advapi32|gdi32|imm32|shell32|setupapi|version|cfgmgr32|hid|dinput8|xinput|uuid|rpcrt4|shlwapi|bcrypt|crypt32'
+          sh asciiverse/stage.sh
+
+      - name: Smoke test
+        # the staged game in a console of its own, silent: it must keep
+        # running, make its state folder in %LOCALAPPDATA%\pedigree and
+        # hand the terminal its first lines of text
+        shell: pwsh
+        run: |
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\h"
+          $env:PEDIGREE_TEXTLOG = "$env:RUNNER_TEMP\text.txt"
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+          $p = Start-Process -FilePath stage\pedigree.exe -ArgumentList '-nosound','-nomusic' -PassThru
+          Start-Sleep -Seconds 20
+          $alive = -not $p.HasExited
+          if (-not $alive) { "exited with $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem -Recurse "$env:LOCALAPPDATA\pedigree" -ErrorAction SilentlyContinue | Format-Table FullName
+          if (Test-Path $env:PEDIGREE_TEXTLOG) { Get-Content $env:PEDIGREE_TEXTLOG | Select-Object -First 20 }
+          if (-not $alive) { exit 1 }
+          if (-not (Test-Path "$env:LOCALAPPDATA\pedigree")) { exit 1 }
+          if (-not (Test-Path $env:PEDIGREE_TEXTLOG)) { exit 1 }
+
+      - name: Package for av
+        run: |
+          mkdir -p dist
+          (cd stage && zip -qr "../dist/$ID-${{ matrix.target }}.zip" .)
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
   release:
-    needs: [build]
+    needs: [build, macos, windows]
+    if: startsWith(inputs.tag || github.ref_name, 'v')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -105,5 +278,5 @@ jobs:
         run: |
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Pedigree $TAG" \
-                 --notes "Pedigree ${TAG#v}: a six-degrees-of-freedom mine shooter in the terminal, on the DXX-Rebirth engine with a world of its own: five levels, the Foreman, our own sounds, CC0 walls, models and music. Built for the Asciiverse catalog; Linux x86-64 and ARM64."
+                 --notes "Pedigree ${TAG#v}: a six-degrees-of-freedom mine shooter in the terminal, on the DXX-Rebirth engine with a world of its own: five levels, the Foreman, our own sounds, CC0 walls, models and music. Built for the Asciiverse catalog; Linux, macOS and Windows, x86-64 and ARM64."
           gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY" --clobber

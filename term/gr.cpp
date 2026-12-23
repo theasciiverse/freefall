@@ -340,11 +340,30 @@ void term_fatal(const char *message)
 	fprintf(stderr, "pedigree: %s\n", message);
 }
 
-int term_take_args(int argc, char **argv)
+int term_take_args(int argc, char **&argv)
 {
 	/* No window, ever: SDL's events and timers still work on the dummy
 	 * video driver. */
-	setenv("SDL_VIDEODRIVER", "dummy", 1);
+	SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
+	/* Windows has no start script: the state folder and the data folder
+	 * beside the program come from here (term/pedigree_home.c), -hogdir
+	 * added unless one was given. */
+	static char hogdir[1024];
+	bool add_hogdir = pedigree_home_prepare(hogdir, sizeof(hogdir));
+	for (int i = 1; i < argc; ++i)
+		if (!std::strcmp(argv[i], "-hogdir"))
+			add_hogdir = false;
+	static std::vector<char *> args;
+	args.assign(argv, argv + argc);
+	if (add_hogdir)
+	{
+		static char hogdir_option[] = "-hogdir";
+		args.push_back(hogdir_option);
+		args.push_back(hogdir);
+	}
+	args.push_back(nullptr);
+	argv = args.data();
+	argc = static_cast<int>(args.size()) - 1;
 	int out = 1;
 	for (int i = 1; i < argc; ++i)
 	{

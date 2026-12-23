@@ -14,14 +14,18 @@
  */
 #pragma once
 
+#include <cstddef>
+
 /* Shown on the main menu and in the log. */
 #define PEDIGREE_VERSION "0.10.2"
+
+extern "C" int pedigree_home_prepare(char *hogdir, std::size_t cap);
 
 namespace pedigree {
 
 /* Called first thing in main: takes our own options out of argv (the
  * engine refuses arguments it does not know) and returns the new argc. */
-int term_take_args(int argc, char **argv);
+int term_take_args(int argc, char **&argv);
 
 /* Called at the top of every event_poll(): reads the terminal and pushes
  * what it finds into SDL's queue. */
