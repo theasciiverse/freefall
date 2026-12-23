@@ -64,7 +64,8 @@ cmake_lib() {    # tarball folder options...
     cmake -S "$R/$d" -B "$R/$d/out" -G "$GEN" -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
         -DCMAKE_INSTALL_PREFIX="$P" -DCMAKE_INSTALL_LIBDIR=lib \
-        -DCMAKE_PREFIX_PATH="$P" -DCMAKE_POSITION_INDEPENDENT_CODE=ON $CMAKE_OS "$@" >/dev/null
+        -DCMAKE_PREFIX_PATH="$P" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 $CMAKE_OS "$@" >/dev/null
     cmake --build "$R/$d/out" -j4 >/dev/null
     cmake --install "$R/$d/out" >/dev/null
 }
