@@ -213,7 +213,8 @@ jobs:
         run: |
           v=$(cygpath -u "$RUNNER_TEMP")/venv
           python -m venv "$v"
-          py=$(ls "$v"/bin/python.exe "$v"/bin/python "$v"/Scripts/python.exe 2>/dev/null | head -1)
+          # (not ls: under pipefail its status for the missing ones ends the step)
+          for py in "$v"/bin/python.exe "$v"/bin/python "$v"/Scripts/python.exe; do [ -f "$py" ] && break; done
           "$py" -m pip install scons==4.11.1
           echo "SCONS=$py -m SCons" >> "$GITHUB_ENV"
           clang++ --version
