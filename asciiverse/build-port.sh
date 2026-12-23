@@ -124,7 +124,7 @@ fi
 # C files (term/) take CC and CFLAGS from the environment (SConstruct)
 export CC CFLAGS="$ARCHFLAGS"
 # shellcheck disable=SC2086
-PKG_CONFIG=$PKGCONFIG ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
+PKG_CONFIG="$PKGCONFIG" ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
     sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir=build/release \
     PKG_CONFIG="$PKGCONFIG" CXX="$CXX" CXXFLAGS="-O2 $ARCHFLAGS" \
     LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
