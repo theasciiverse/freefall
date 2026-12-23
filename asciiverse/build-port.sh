@@ -116,11 +116,15 @@ if [ $OS = macos ]; then
     # their pkg-config files do not say so
     LINKFLAGS="$ARCHFLAGS -L$P/lib -framework IOKit -framework Foundation -liconv"
     EXTRA="macos_add_frameworks=0"
+    CPPFLAGS=
     OUT=build/release/pedigree
 else
     LINKFLAGS="-L$P/lib -static"
     RC=$(command -v windres || command -v llvm-windres)
     EXTRA="RC=$RC windows_minidump=0"
+    # clang's newer unused warnings stay warnings: CPPFLAGS come after the
+    # -Werror=unused SConstruct adds (rbaudio.cpp, digiobj.cpp)
+    CPPFLAGS="-Wno-error=unused-but-set-variable -Wno-error=unused-but-set-global"
     OUT=build/release/pedigree.exe
 fi
 # C files (term/) take CC and CFLAGS from the environment (SConstruct)
@@ -129,7 +133,7 @@ export CC CFLAGS="$ARCHFLAGS"
 PKG_CONFIG="$PKGCONFIG" ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
     sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir=build/release \
     PKG_CONFIG="$PKGCONFIG" CXX="$CXX" CXXFLAGS="-O2 -Wno-error $ARCHFLAGS" \
-    LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
+    CPPFLAGS="$CPPFLAGS" LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
     { grep -n -E 'Undefined|undefined|ld: |error:|\"_' build/release/config.log | tail -40; exit 1; }
 src=build/release/d2x-rebirth/d2x-rebirth
 [ -f "$src" ] || src=$src.exe

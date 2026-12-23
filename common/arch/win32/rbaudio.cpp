@@ -131,7 +131,7 @@ void RBAInit()
 	if (initialised) return;
 	
 	mciOpenParms.lpstrDeviceType = "cdaudio";
-	if (mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_SHAREABLE, reinterpret_cast<DWORD_PTR>(&mciOpenParms)))	/* Pedigree: no unused variable (clang -Werror=unused) */
+	if (const MCIERROR mciError{mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_SHAREABLE, reinterpret_cast<DWORD_PTR>(&mciOpenParms))})
 	{
 		con_puts(CON_NORMAL, "RBAudio win32/MCI: cannot find MCI cdaudio (no CD drive?)");
 		return;
@@ -147,7 +147,7 @@ void RBAInit()
 	}
 
 	mciSetParms.dwTimeFormat = MCI_FORMAT_MSF;
-	if (mciSendCommand(wCDDeviceID, MCI_SET, MCI_SET_TIME_FORMAT, reinterpret_cast<DWORD_PTR>(&mciSetParms)))	/* Pedigree: as above */
+	if (const MCIERROR mciError{mciSendCommand(wCDDeviceID, MCI_SET, MCI_SET_TIME_FORMAT, reinterpret_cast<DWORD_PTR>(&mciSetParms))})
 	{
 		Warning_puts("RBAudio win32/MCI: cannot set time format for CD to MSF (strange)");
 		RBAExit();
