@@ -8,6 +8,7 @@ our version on it (PEDIGREE_TEXTLOG lists the text handed to the terminal).
 VERSION empty: any "Pedigree " line will do (a branch build).
 """
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -16,7 +17,10 @@ from winpty import PtyProcess
 
 exe, textlog, version = sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else ""
 os.environ["PEDIGREE_TEXTLOG"] = textlog
-p = PtyProcess.spawn(f'"{exe}" -nosound -nomusic', dimensions=(30, 100))
+# pywinpty looks the program up with shutil.which on the first word as
+# written (quotes kept), so an absolute path, quoted only when it must be
+p = PtyProcess.spawn(subprocess.list2cmdline([os.path.abspath(exe), "-nosound", "-nomusic"]),
+                     dimensions=(30, 100))
 out = []
 
 
