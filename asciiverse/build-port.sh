@@ -129,24 +129,26 @@ else
 fi
 # C files (term/) take CC and CFLAGS from the environment (SConstruct)
 export CC CFLAGS="$ARCHFLAGS"
-# The three engines, as in build.sh
+# The three engines, as in build.sh. The build folders have one-letter
+# names: every object file is on the link command, and Windows stops at
+# 8191 characters.
 rm -rf build/release/lib && mkdir -p build/release/lib
-engine() {    # name program options...
-    name=$1 prog=$2; shift 2
+engine() {    # name folder program options...
+    name=$1 dir=build/$2 prog=$3; shift 3
     # shellcheck disable=SC2086
     PKG_CONFIG="$PKGCONFIG" ${SCONS:-scons} -j4 "$@" sdl2=1 opengl=0 term=1 sdlmixer=1 \
-        sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir="build/release/$name" \
+        sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir="$dir" \
         PKG_CONFIG="$PKGCONFIG" CXX="$CXX" CXXFLAGS="-O2 -Wno-error $ARCHFLAGS" \
         CPPFLAGS="$CPPFLAGS" LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
-        { grep -n -E 'Undefined|undefined|ld: |error:|\"_' "build/release/$name/config.log" | tail -40; exit 1; }
-    src=build/release/$name/$prog/$prog
+        { grep -n -E 'Undefined|undefined|ld: |error:|\"_' "$dir/config.log" | tail -40; exit 1; }
+    src=$dir/$prog/$prog
     [ -f "$src" ] || src=$src.exe
     cp "$src" "build/release/lib/$name$EXE"
     strip "build/release/lib/$name$EXE" 2>/dev/null || llvm-strip "build/release/lib/$name$EXE"
 }
-engine reach d2x-rebirth d1x=0 d2x=1
-engine descent1 d1x-rebirth d1x=1 d2x=0 originals=1
-engine descent2 d2x-rebirth d1x=0 d2x=1 originals=1
+engine reach r d2x-rebirth d1x=0 d2x=1
+engine descent1 1 d1x-rebirth d1x=1 d2x=0 originals=1
+engine descent2 2 d2x-rebirth d1x=0 d2x=1 originals=1
 
 # The first screen. On Windows the workflow builds it beforehand, outside
 # MSYS2 (the MSVC target, its C runtime linked in).
