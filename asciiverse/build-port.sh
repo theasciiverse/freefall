@@ -112,7 +112,8 @@ fi
 [ -f build/data/pedigree.hog ] || python3 -m tools.pdc.build
 
 if [ $OS = macos ]; then
-    LINKFLAGS="$ARCHFLAGS -L$P/lib"
+    # PhysicsFS static wants these, and its pkg-config file does not say so
+    LINKFLAGS="$ARCHFLAGS -L$P/lib -framework IOKit -framework Foundation"
     EXTRA="macos_add_frameworks=0"
     OUT=build/release/pedigree
 else
