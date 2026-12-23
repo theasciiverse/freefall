@@ -17,7 +17,7 @@
 #include <cstddef>
 
 /* Shown on the main menu and in the log. */
-#define PEDIGREE_VERSION "0.10.3"
+#define PEDIGREE_VERSION "0.10.4"
 
 extern "C" int pedigree_home_prepare(char *hogdir, std::size_t cap);
 
