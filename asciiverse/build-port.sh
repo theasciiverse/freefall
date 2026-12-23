@@ -114,7 +114,7 @@ fi
 if [ $OS = macos ]; then
     # PhysicsFS (IOKit, Foundation) and SDL (iconv) static want these, and
     # their pkg-config files do not say so
-    LINKFLAGS="$ARCHFLAGS -L$P/lib -framework IOKit -framework Foundation -liconv"
+    LINKFLAGS="$ARCHFLAGS -L$P/lib -Wl,-framework,IOKit -Wl,-framework,Foundation -liconv"
     EXTRA="macos_add_frameworks=0"
     CPPFLAGS=
     OUT=build/release/pedigree

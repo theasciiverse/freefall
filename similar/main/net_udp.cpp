@@ -72,8 +72,8 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <sys/socket.h>
-#include "pedigree_text.h"
 #endif
+#include "pedigree_text.h"
 
 #if DXX_BUILD_DESCENT == 1
 #define UDP_REQ_ID "D1XR" // ID string for a request packet
