@@ -108,7 +108,7 @@ if [ $OS = macos ]; then
 else
     LINKFLAGS="-L$P/lib -static"
     RC=$(command -v windres || command -v llvm-windres)
-    EXTRA="RC=$RC"
+    EXTRA="RC=$RC windows_minidump=0"
     OUT=build/release/pedigree.exe
 fi
 # C files (term/) take CC and CFLAGS from the environment (SConstruct)
