@@ -241,8 +241,8 @@ jobs:
 
       - name: Smoke test
         # the staged game in a console of its own, silent: it must keep
-        # running, make its state folder in %LOCALAPPDATA%\pedigree and
-        # hand the terminal its first lines of text
+        # running and start its log in %LOCALAPPDATA%\pedigree (the
+        # catalog's smoke test then plays it in a pseudo console)
         shell: pwsh
         run: |
           $env:LOCALAPPDATA = "$env:RUNNER_TEMP\h"
@@ -255,9 +255,9 @@ jobs:
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Get-ChildItem -Recurse "$env:LOCALAPPDATA\pedigree" -ErrorAction SilentlyContinue | Format-Table FullName
           if (Test-Path $env:PEDIGREE_TEXTLOG) { Get-Content $env:PEDIGREE_TEXTLOG | Select-Object -First 20 }
+          Get-Content "$env:LOCALAPPDATA\pedigree\gamelog.txt" -ErrorAction SilentlyContinue | Select-Object -Last 30
           if (-not $alive) { exit 1 }
-          if (-not (Test-Path "$env:LOCALAPPDATA\pedigree")) { exit 1 }
-          if (-not (Test-Path $env:PEDIGREE_TEXTLOG)) { exit 1 }
+          if (-not (Test-Path "$env:LOCALAPPDATA\pedigree\gamelog.txt")) { exit 1 }
 
       - name: Package for av
         run: |
