@@ -115,9 +115,10 @@ fi
 export CC CFLAGS="$ARCHFLAGS"
 # shellcheck disable=SC2086
 PKG_CONFIG=$R/pkg-config ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
-    sdlimage=0 screenshot=none use_tracker=0 builddir=build/release \
+    sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir=build/release \
     PKG_CONFIG="$R/pkg-config" CXX="$CXX" CXXFLAGS="-O2 $ARCHFLAGS" \
-    LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA
+    LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
+    { tail -60 build/release/config.log; exit 1; }
 src=build/release/d2x-rebirth/d2x-rebirth
 [ -f "$src" ] || src=$src.exe
 cp "$src" "$OUT"

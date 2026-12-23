@@ -82,7 +82,8 @@ jobs:
           (sleep 4; printf 'ace\r'; sleep 4) | PEDIGREE_TEXTLOG="$RUNNER_TEMP/text.txt" script -qec \
             "stty cols 100 rows 30; timeout 10 stage/pedigree -nosound -nomusic" \
             /dev/null >smoke.out 2>&1 || true
-          grep -a "Pedigree ${TAG#v}" "$RUNNER_TEMP/text.txt" || { cat "$RUNNER_TEMP/text.txt"; exit 1; }
+          v=${TAG#v}; case $TAG in v*) ;; *) v= ;; esac
+          grep -a "Pedigree $v" "$RUNNER_TEMP/text.txt" || { cat "$RUNNER_TEMP/text.txt"; exit 1; }
           ls "$XDG_STATE_HOME/pedigree"
 
       - name: Package for av
