@@ -92,12 +92,22 @@ if [ $OS = windows ]; then
     done
 fi
 
-# pkg-config always asked for static flags, from our prefix only
-cat > "$R/pkg-config" <<EOF
+# pkg-config always asked for static flags, from our prefix only. On
+# Windows SCons cannot run a shell script, so it gets pkgconf itself with
+# --static (SConstruct splits the command) and the paths through the
+# environment.
+if [ $OS = windows ]; then
+    PC=$(cygpath -m "$P/lib/pkgconfig")
+    export PKG_CONFIG_PATH="$PC" PKG_CONFIG_LIBDIR="$PC"
+    PKGCONFIG="$(cygpath -m "$(command -v pkgconf)") --static"
+else
+    cat > "$R/pkg-config" <<EOF
 #!/bin/sh
 PKG_CONFIG_PATH=$P/lib/pkgconfig PKG_CONFIG_LIBDIR=$P/lib/pkgconfig exec pkg-config --static "\$@"
 EOF
-chmod +x "$R/pkg-config"
+    chmod +x "$R/pkg-config"
+    PKGCONFIG=$R/pkg-config
+fi
 
 [ -f build/data/pedigree.hog ] || python3 -m tools.pdc.build
 
@@ -114,9 +124,9 @@ fi
 # C files (term/) take CC and CFLAGS from the environment (SConstruct)
 export CC CFLAGS="$ARCHFLAGS"
 # shellcheck disable=SC2086
-PKG_CONFIG=$R/pkg-config ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
+PKG_CONFIG=$PKGCONFIG ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
     sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir=build/release \
-    PKG_CONFIG="$R/pkg-config" CXX="$CXX" CXXFLAGS="-O2 $ARCHFLAGS" \
+    PKG_CONFIG="$PKGCONFIG" CXX="$CXX" CXXFLAGS="-O2 $ARCHFLAGS" \
     LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
     { tail -60 build/release/config.log; exit 1; }
 src=build/release/d2x-rebirth/d2x-rebirth
