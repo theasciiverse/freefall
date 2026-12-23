@@ -5,7 +5,7 @@
 #pragma once
 #include "dxxsconf.h"
 
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 #define DXX_OURS(OURS, THEIRS)	OURS
 #else
 #define DXX_OURS(OURS, THEIRS)	THEIRS

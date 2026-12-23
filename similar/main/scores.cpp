@@ -167,7 +167,7 @@ static auto build_builtin_placeholder_scores() ->
 #endif
 {
 	/* Pedigree: the table starts with pilots of our own. */
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 #define DXX_SCORE_NAME(OURS, THEIRS)	OURS
 #else
 #define DXX_SCORE_NAME(OURS, THEIRS)	THEIRS

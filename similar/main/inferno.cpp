@@ -483,7 +483,7 @@ static int main(int argc, char *argv[])
 #elif DXX_BUILD_DESCENT == 2
 	const auto descent_hog = make_PHYSFSX_ComputedPathMount(descent2_hog_basename, d2demo_hog_basename, physfs_search_path::append);
 #define DXX_NAME_NUMBER	"2"
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 #define DXX_HOGFILE_NAMES	"pedigree.hog"
 #else
 #define DXX_HOGFILE_NAMES	"descent2.hog or d2demo.hog"
@@ -552,7 +552,7 @@ static int main(int argc, char *argv[])
 	con_puts(CON_NORMAL, "Copyright (C) 2005-2013 Christian Beckhaeuser, 2013-2017 Kp");
 #elif DXX_BUILD_DESCENT == 2
 	static char d2x_hog_basename[]{MISSION_DIR "d2x.hog"};
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 	/* Pedigree: our name in the log; the engine's authors stay credited. */
 	(void)d2x_hog_basename;
 	con_printf(CON_NORMAL, "Pedigree " PEDIGREE_VERSION ", on %s  %s", DESCENT_VERSION, g_descent_build_datetime);

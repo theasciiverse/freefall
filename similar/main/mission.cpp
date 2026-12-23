@@ -105,7 +105,7 @@ auto prepare_mission_list_count_dirbuf(const std::size_t immediate_directories)
 
 namespace dsx {
 
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 /* Pedigree: our data archive (same 13-byte size as the original name). */
 char descent2_hog_basename[]{"pedigree.hog"};
 #else
@@ -678,7 +678,7 @@ static void add_builtin_mission_to_list(mission_list_type &mission_list, d_fname
 		size = descent_hog_size{PHYSFSX_fsize(d2demo_hog_basename)};
 
 	const mle *mission;
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 	/* Pedigree: one archive of our own; no size to tell editions apart. */
 	size = descent_hog_size::d2_full;
 #endif

@@ -398,7 +398,7 @@ static void render_countdown_gauge(grs_canvas &canvas)
 		{
 			//	On last level, we don't want a countdown.
 			/* Pedigree: our last level counts down like the others. */
-			if (!DXX_USE_TERM && PLAYING_BUILTIN_MISSION && Current_level_num == Current_mission->last_level)
+			if (!DXX_PEDIGREE && PLAYING_BUILTIN_MISSION && Current_level_num == Current_mission->last_level)
 			{
 				if (!(Game_mode & GM_MULTI))
 					return;

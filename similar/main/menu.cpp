@@ -722,7 +722,7 @@ static void draw_copyright(grs_canvas &canvas, grs_font &game_font)
 	const auto bm_h = canvas.cv_bitmap.bm_h;
 	gr_string(canvas, game_font, 0x8000, bm_h - line_spacing, TXT_COPYRIGHT);
 	gr_set_fontcolor(canvas, BM_XRGB(25, 0, 0), TRANSPARENCY_COLOR);
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 	gr_string(canvas, game_font, 0x8000, bm_h - (line_spacing * 2), "Pedigree " PEDIGREE_VERSION);	/* Pedigree */
 #else
 	gr_string(canvas, game_font, 0x8000, bm_h - (line_spacing * 2), DESCENT_VERSION);

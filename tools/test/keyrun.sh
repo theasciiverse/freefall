@@ -10,7 +10,7 @@
 #   frames/NNNN.ppm  a frame every half second (PEDIGREE_FRAMES)
 #   frame.ppm        the last frame
 #   dbg.txt          keys, ship state and hits (PEDIGREE_DEBUG)
-# Variables: T, COLS, ROWS, HOG (hog folder, default build/data),
+# Variables: T, COLS, ROWS, GAME (the program, default the term build), HOG (hog folder, default build/data),
 # GAMEARGS (default -nosound -nomusic), STREAM (where the terminal
 # stream goes, default OUT/out.txt; it grows by gigabytes on long runs,
 # so keep OUT on disk, or send it to /dev/null).
@@ -22,7 +22,7 @@ set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=$(mkdir -p "$1" && cd "$1" && pwd)
 SEQ=$2
-GAME=$ROOT/build/term/d2x-rebirth/d2x-rebirth
+GAME=${GAME:-$ROOT/build/term/d2x-rebirth/d2x-rebirth}
 rm -rf "$OUT/home" "$OUT/frames" "$OUT/dbg.txt" "$OUT/frame.ppm"
 mkdir -p "$OUT/home" "$OUT/frames"
 (

@@ -76,7 +76,7 @@ enum class descent_hog_size : int
 	d2_mac_full = 7110007, // v1.1 - 1.2
 	/* endif */
 #if DXX_BUILD_DESCENT == 2
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 /* Pedigree: the built-in campaign is pedigree.mn2 in pedigree.hog. */
 #define FULL_MISSION_FILENAME       "pedigree"
 #else

@@ -664,7 +664,7 @@ int do_powerup(const vmobjptridx_t obj)
 			break;
 
 		case powerup_type_t::POW_AMMO_RACK:
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 			/* Pedigree: our own name (placeholder). */
 			used = player_hit_powerup<player_flag::ammo_rack>(player_info, "the Ammo pod", player_hit_basic_sound_powerup<15, 0, 15, powerup_type_t::POW_AMMO_RACK>("AMMO POD!"));
 #else
@@ -673,7 +673,7 @@ int do_powerup(const vmobjptridx_t obj)
 			break;
 
 		case powerup_type_t::POW_AFTERBURNER:
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 			/* Pedigree: our own name (placeholder, as TXT 643). */
 			used = player_hit_powerup<player_flag::afterburner>(player_info, "the Booster", player_hit_afterburner_powerup("BOOSTER!"));
 #else

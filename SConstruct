@@ -1477,6 +1477,9 @@ int main(int argc,char**argv)
 		_define_macro(context, 'DXX_USE_OGLES', int(user_settings.opengles))
 		# Pedigree: the terminal layer (term/).
 		_define_macro(context, 'DXX_USE_TERM', int(user_settings.term))
+		# Our own content and names, unless the build is for the player's copy
+		# of the original games (Freefall).
+		_define_macro(context, 'DXX_PEDIGREE', int(user_settings.term and not user_settings.freefall))
 		Result(f'''{self.msgprefix}: building with {
 			"OpenGL ES" if user_settings.opengles else
 			"OpenGL" if user_settings.opengl else
@@ -3966,6 +3969,7 @@ class DXXCommon(LazyObjectConstructor):
 					('editor', False, 'include editor into build (!EXPERIMENTAL!)'),
 					# Pedigree: draw in the terminal (term/), no window.
 					('term', False, 'Pedigree: draw in the terminal instead of a window'),
+					('freefall', False, 'Freefall: with term=1, play the original games\' data instead of Pedigree\'s'),
 					('sdl2', self.default_sdl2, 'use libSDL2+SDL2_mixer (!EXPERIMENTAL!)'),
 					# Build with SDL_Image support for PCX file support
 					# Currently undocumented because the user experience

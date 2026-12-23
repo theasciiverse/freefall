@@ -215,7 +215,7 @@ window_event_result do_countdown_frame()
 		// On last level, we don't want a countdown.
 		/* Pedigree: our campaign's last level ends with an escape like
 		 * the others. */
-		if (!DXX_USE_TERM && PLAYING_BUILTIN_MISSION && Current_level_num == Current_mission->last_level)
+		if (!DXX_PEDIGREE && PLAYING_BUILTIN_MISSION && Current_level_num == Current_mission->last_level)
 		{
 			if (!(Game_mode & GM_MULTI))
 				return window_event_result::ignored;

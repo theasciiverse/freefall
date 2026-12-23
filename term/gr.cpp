@@ -35,6 +35,7 @@
 #include "d_range.h"
 #include "physfsx.h"
 #include "pedigree_term.h"
+#include "pedigree_text.h"
 #include "object.h"
 #include "d_levelstate.h"
 #include "kconfig.h"
@@ -566,7 +567,7 @@ int gr_init()
 	if (installed)
 		return -1;
 	if (av_term_init() != 0)
-		Error("Pedigree needs a terminal: stdin and stdout must be one.");
+		Error(DXX_OURS("Pedigree", "Freefall") " needs a terminal: stdin and stdout must be one.");
 	term_up = true;
 	std::atexit(term_shutdown);
 	if (opt.video)

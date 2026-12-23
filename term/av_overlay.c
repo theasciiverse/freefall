@@ -224,7 +224,7 @@ static void build(line *l, int cols)
     c = field(l, c, "MISSILE", h.secondary, C_GUN);
     if (h.miners_aboard || h.miners_left) {
         snprintf(buf, sizeof buf, "%d aboard, %d left", h.miners_aboard, h.miners_left);
-        c = field(l, c, "MINERS", buf, C_MINER);
+        c = field(l, c, h.miners ? h.miners : "MINERS", buf, C_MINER);
     }
     if (h.invulnerable > 0) {
         snprintf(buf, sizeof buf, "%d", h.invulnerable);

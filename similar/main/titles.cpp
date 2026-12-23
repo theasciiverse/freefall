@@ -1992,7 +1992,7 @@ void do_end_briefing_screens(const d_fname &filename)
 			songs_play_song(song, 1);
 			level_num_screen = 1;
 		}
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 		/* Pedigree: our campaign is the built-in mission; its ending is
 		 * the screen after the last level, as for any other mission.
 		 */

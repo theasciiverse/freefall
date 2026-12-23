@@ -15,6 +15,7 @@ struct pedigree_hud {
     char primary[24];           /* the gun, as the engine names it */
     char secondary[24];         /* the missile and how many */
     int lives, score;
+    const char *miners; /* what the people to pick up are called */
     int miners_aboard, miners_left;
     int countdown;              /* seconds to the blast, or -1 */
     int invulnerable;           /* seconds left, or 0 */

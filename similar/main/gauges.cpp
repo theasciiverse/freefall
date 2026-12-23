@@ -68,6 +68,7 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #if DXX_USE_TERM
 #include <cstring>
 #include "pedigree_hud.h"
+#include "pedigree_text.h"
 #include "gameseq.h"
 /* Pedigree: the terminal build shows shields, energy, the weapons, lives
  * and score on a status line of real text (term/av_overlay.c) instead of
@@ -1395,7 +1396,7 @@ static constexpr const char *SECONDARY_WEAPON_NAMES_VERY_SHORT(const secondary_w
 		case secondary_weapon_index::smart:		return TXT_SMART;
 		case secondary_weapon_index::mega:		return TXT_MEGA;
 #if DXX_BUILD_DESCENT == 2
-#if DXX_USE_TERM
+#if DXX_PEDIGREE
 		/* Pedigree: our own short names (placeholders, see data/text). */
 		case secondary_weapon_index::flash:	return "Dazzle";
 		case secondary_weapon_index::guided:		return "Remote";
@@ -4000,6 +4001,7 @@ void draw_hud(const d_robot_info_array &Robot_info, grs_canvas &canvas, const ob
 			term_hud.score = player_info.mission.score;
 			const unsigned aboard = player_info.mission.hostages_on_board;
 			const unsigned total = LevelUniqueObjectState.total_hostages;
+			term_hud.miners = DXX_OURS("MINERS", "HOSTAGES");
 			term_hud.miners_aboard = aboard;
 			term_hud.miners_left = total > aboard ? total - aboard : 0;
 			auto &cc = LevelUniqueObjectState.ControlCenterState;
