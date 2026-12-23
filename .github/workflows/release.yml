@@ -23,8 +23,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "existing tag to build and release"
+        description: "existing tag to build and release (a branch builds and tests only)"
         required: true
+      skip_macos:
+        description: "leave the macOS builds out (testing a branch)"
+        type: boolean
+        default: false
 
 env:
   ID: pedigree
@@ -113,6 +117,7 @@ jobs:
 
   macos:
     needs: [data]
+    if: ${{ !inputs.skip_macos }}
     strategy:
       fail-fast: false
       matrix:
