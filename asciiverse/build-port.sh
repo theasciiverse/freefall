@@ -112,8 +112,9 @@ fi
 [ -f build/data/pedigree.hog ] || python3 -m tools.pdc.build
 
 if [ $OS = macos ]; then
-    # PhysicsFS static wants these, and its pkg-config file does not say so
-    LINKFLAGS="$ARCHFLAGS -L$P/lib -framework IOKit -framework Foundation"
+    # PhysicsFS (IOKit, Foundation) and SDL (iconv) static want these, and
+    # their pkg-config files do not say so
+    LINKFLAGS="$ARCHFLAGS -L$P/lib -framework IOKit -framework Foundation -liconv"
     EXTRA="macos_add_frameworks=0"
     OUT=build/release/pedigree
 else
@@ -129,7 +130,7 @@ PKG_CONFIG="$PKGCONFIG" ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 s
     sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir=build/release \
     PKG_CONFIG="$PKGCONFIG" CXX="$CXX" CXXFLAGS="-O2 -Wno-error $ARCHFLAGS" \
     LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
-    { grep -n -A70 "make_unique_for_overwrite" build/release/config.log | grep -v "^[0-9]*-  |" | head -60; tail -40 build/release/config.log; exit 1; }
+    { grep -n -E 'Undefined|undefined|ld: |error:|\"_' build/release/config.log | tail -40; exit 1; }
 src=build/release/d2x-rebirth/d2x-rebirth
 [ -f "$src" ] || src=$src.exe
 cp "$src" "$OUT"

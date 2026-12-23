@@ -29,6 +29,10 @@ on:
         description: "leave the macOS builds out (testing a branch)"
         type: boolean
         default: false
+      skip_windows:
+        description: "leave the Windows builds out (testing a branch)"
+        type: boolean
+        default: false
 
 env:
   ID: pedigree
@@ -184,6 +188,7 @@ jobs:
 
   windows:
     needs: [data]
+    if: ${{ !inputs.skip_windows }}
     strategy:
       fail-fast: false
       matrix:
