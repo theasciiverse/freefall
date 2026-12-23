@@ -128,7 +128,7 @@ PKG_CONFIG="$PKGCONFIG" ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 s
     sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir=build/release \
     PKG_CONFIG="$PKGCONFIG" CXX="$CXX" CXXFLAGS="-O2 $ARCHFLAGS" \
     LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
-    { tail -60 build/release/config.log; exit 1; }
+    { grep -n -A70 "make_unique_for_overwrite" build/release/config.log | grep -v "^[0-9]*-  |" | head -60; tail -40 build/release/config.log; exit 1; }
 src=build/release/d2x-rebirth/d2x-rebirth
 [ -f "$src" ] || src=$src.exe
 cp "$src" "$OUT"
