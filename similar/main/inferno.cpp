@@ -453,7 +453,10 @@ static int main(int argc, char *argv[])
 	con_init();  // Initialise the console
 
 	setbuf(stdout, NULL); // unbuffered output via printf
-#ifdef _WIN32
+#if defined(_WIN32) && !DXX_USE_TERM
+	/* Pedigree: not in the terminal build, where stdout is the picture:
+	 * reopening it on CON took the console handles away from the
+	 * terminal layer, which then found no console and stopped. */
 	freopen( "CON", "w", stdout );
 	freopen( "CON", "w", stderr );
 #endif

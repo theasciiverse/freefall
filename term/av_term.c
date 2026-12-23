@@ -346,6 +346,16 @@ static int platform_raw(void)
 {
     hin = GetStdHandle(STD_INPUT_HANDLE);
     hout = GetStdHandle(STD_OUTPUT_HANDLE);
+    /* Pedigree: when the standard handles were redirected (a log file,
+     * a pipe) but a console is attached, draw on the console itself */
+    if (!GetConsoleMode(hin, &saved_in))
+        hin = CreateFileA("CONIN$", GENERIC_READ | GENERIC_WRITE,
+                          FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                          OPEN_EXISTING, 0, NULL);
+    if (!GetConsoleMode(hout, &saved_out))
+        hout = CreateFileA("CONOUT$", GENERIC_READ | GENERIC_WRITE,
+                           FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                           OPEN_EXISTING, 0, NULL);
     if (!GetConsoleMode(hin, &saved_in) || !GetConsoleMode(hout, &saved_out)) {
         fprintf(stderr, "pedigree: stdin/stdout must be a console\n");
         return -1;
