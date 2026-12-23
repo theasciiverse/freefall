@@ -1,6 +1,6 @@
-"""An autopilot for tests and the catalog preview: it plays Pedigree through
+"""An autopilot for tests and the catalog preview: it plays FreeFall through
 a virtual pad (vpad.Pad), steering by the ship state the game writes to
-PEDIGREE_DEBUG (best at PEDIGREE_DEBUG_HZ=20).
+FREEFALL_DEBUG (best at FREEFALL_DEBUG_HZ=20).
 
     python3 tools/test/pilot.py DEBUGFILE [--time=S] [--log=FILE] [--start=S] [--levels=DIR]
 

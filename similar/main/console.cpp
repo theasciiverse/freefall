@@ -153,7 +153,7 @@ static void con_print_file(const char *const buffer)
 	char buf[1024];
 #if !DXX_CONSOLE_SHOW_TIME_STDOUT
 #if !defined(_WIN32) && !DXX_USE_TERM
-	/* Print output to stdout (Pedigree: never; stdout is the picture) */
+	/* Print output to stdout (FreeFall: never; stdout is the picture) */
 	puts(buffer);
 #endif
 

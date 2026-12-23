@@ -1,0 +1,25 @@
+[package]
+name = "freefall"
+version = "0.11.0"
+edition = "2024"
+rust-version = "1.93"
+description = "FreeFall's first screen: our own mines, the free Descent demos, or the player's own copy of the games"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+env_logger = "0.11"
+flate2 = "1"
+inno = { version = "0.7.6", features = ["extract"] }
+log = "0.4"
+ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
+sha2 = "0.11"
+tar = "0.4"
+ureq = "3"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+strip = true

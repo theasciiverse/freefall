@@ -167,7 +167,7 @@ static pcx_result pcx_read_blank(grs_main_bitmap &bmp, palette_array_t &palette)
 
 #if !DXX_USE_SDLIMAGE
 #if DXX_USE_TERM
-/* Pedigree: the terminal build reads 8-bit RLE PCX itself, so it needs no
+/* FreeFall: the terminal build reads 8-bit RLE PCX itself, so it needs no
  * SDL_image.  Header fields are little-endian at fixed offsets; the
  * 256-colour palette is the last 768 bytes, after a 0x0c marker.
  */

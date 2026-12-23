@@ -62,7 +62,7 @@ class Pad:
             fcntl.ioctl(self.fd, UI_SET_ABSBIT, code)
             absmin[code], absmax[code] = lo, hi
             absflat[code] = 128 if hi > 255 else 0
-        name = b"Pedigree test pad (Xbox 360 layout)"
+        name = b"FreeFall test pad (Xbox 360 layout)"
         # struct uinput_user_dev: name[80], input_id (bustype, vendor,
         # product, version), ff_effects_max, absmax, absmin, absfuzz, absflat
         dev = struct.pack("80sHHHHI64i64i64i64i", name, 0x03, 0x045e, 0x028e,

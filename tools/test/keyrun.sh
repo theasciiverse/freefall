@@ -7,9 +7,9 @@
 # '\r' is Enter). The game runs in a fresh HOME under OUT, through
 # `script` (it needs a terminal), inside a 2 GB memory cap, and is
 # stopped after T seconds (default 20). Left in OUT afterwards:
-#   frames/NNNN.ppm  a frame every half second (PEDIGREE_FRAMES)
+#   frames/NNNN.ppm  a frame every half second (FREEFALL_FRAMES)
 #   frame.ppm        the last frame
-#   dbg.txt          keys, ship state and hits (PEDIGREE_DEBUG)
+#   dbg.txt          keys, ship state and hits (FREEFALL_DEBUG)
 # Variables: T, COLS, ROWS, GAME (the program, default the term build), HOG (hog folder, default build/data),
 # GAMEARGS (default -nosound -nomusic), STREAM (where the terminal
 # stream goes, default OUT/out.txt; it grows by gigabytes on long runs,
@@ -32,8 +32,8 @@ mkdir -p "$OUT/home" "$OUT/frames"
         printf "${step#*:}"
     done
     sleep "${T:-20}"
-) | HOME=$OUT/home PEDIGREE_DEBUG=$OUT/dbg.txt PEDIGREE_FRAME=$OUT/frame.ppm \
-    PEDIGREE_FRAMES=$OUT/frames PEDIGREE_TEXTLOG=$OUT/text.txt \
+) | HOME=$OUT/home FREEFALL_DEBUG=$OUT/dbg.txt FREEFALL_FRAME=$OUT/frame.ppm \
+    FREEFALL_FRAMES=$OUT/frames FREEFALL_TEXTLOG=$OUT/text.txt \
     timeout -s KILL $((${T:-20} + 10)) script -qe -c "stty cols ${COLS:-100} rows ${ROWS:-30}; \
 systemd-run --user --scope -q -p MemoryMax=2G timeout ${T:-20} $GAME ${GAMEARGS:--nosound -nomusic} \
 -hogdir ${HOG:-$ROOT/build/data}" "${STREAM:-$OUT/out.txt}" >/dev/null 2>&1 &

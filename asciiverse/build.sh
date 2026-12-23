@@ -1,9 +1,10 @@
 #!/bin/sh
-# Builds Pedigree for a release, on Linux (glibc; on Ubuntu 22.04, so it
-# runs on glibc 2.35 and newer). Leaves build/release/pedigree and the
-# game data in build/data/pedigree.hog.
+# Builds FreeFall for a release, on Linux (glibc; on Ubuntu 22.04, so it
+# runs on glibc 2.35 and newer). Leaves build/release/freefall (the
+# first screen), the engines in build/release/lib/ and our game data in
+# build/data/freefall.hog.
 #
-# The binary needs only libc and libm: SDL2, SDL2_mixer and PhysicsFS are
+# The engines need only libc and libm: SDL2, SDL2_mixer and PhysicsFS are
 # built static from pinned sources below (SDL with its dummy video driver
 # only, the picture being the terminal's; ALSA, PulseAudio, PipeWire and
 # udev are loaded at run time when present, and the game plays silently
@@ -11,7 +12,7 @@
 # archives, and libstdc++ and libgcc are linked in. No libcaca: its
 # picture is for local builds.
 #
-# Needs a C++23 compiler (GCC 14 or newer; CXX and CC name it), cmake,
+# Needs Rust 1.93 or newer, a C++23 compiler (GCC 14 or newer; CXX and CC name it), cmake,
 # SCons, pkg-config, Python 3 with numpy and Pillow, and the -dev packages
 # for libpng, zlib, chafa, GLib, ALSA, PulseAudio and udev.
 set -eu
@@ -82,9 +83,22 @@ chmod +x "$R/pkg-config"
 
 python3 -m tools.pdc.build
 
+# The three engines (launcher/src/games.rs): reach plays our own data,
+# descent1 and descent2 the original games' (originals=1).
 # (libcaca's -dev package must not be installed, or SConstruct links it)
-PKG_CONFIG=$R/pkg-config ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
-    sdlimage=0 builddir=build/release PKG_CONFIG="$R/pkg-config" \
-    LINKFLAGS="-L$A -L$P/lib -static-libstdc++ -static-libgcc"
-cp build/release/d2x-rebirth/d2x-rebirth build/release/pedigree
-strip build/release/pedigree
+rm -rf build/release/lib && mkdir -p build/release/lib
+engine() {    # name program options...
+    name=$1 prog=$2; shift 2
+    PKG_CONFIG=$R/pkg-config ${SCONS:-scons} -j4 "$@" sdl2=1 opengl=0 term=1 sdlmixer=1 \
+        sdlimage=0 builddir="build/release/$name" PKG_CONFIG="$R/pkg-config" \
+        LINKFLAGS="-L$A -L$P/lib -static-libstdc++ -static-libgcc"
+    cp "build/release/$name/$prog/$prog" "build/release/lib/$name"
+    strip "build/release/lib/$name"
+}
+engine reach d2x-rebirth d1x=0 d2x=1
+engine descent1 d1x-rebirth d1x=1 d2x=0 originals=1
+engine descent2 d2x-rebirth d1x=0 d2x=1 originals=1
+
+# the first screen
+${CARGO:-cargo} build --release --locked --manifest-path launcher/Cargo.toml
+cp launcher/target/release/freefall build/release/freefall

@@ -1992,8 +1992,8 @@ void do_end_briefing_screens(const d_fname &filename)
 			songs_play_song(song, 1);
 			level_num_screen = 1;
 		}
-#if DXX_PEDIGREE
-		/* Pedigree: our campaign is the built-in mission; its ending is
+#if DXX_OWN_CONTENT
+		/* FreeFall: our campaign is the built-in mission; its ending is
 		 * the screen after the last level, as for any other mission.
 		 */
 		else

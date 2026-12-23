@@ -23,7 +23,7 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
  *
  */
 
-#include "pedigree_text.h"
+#include "freefall_text.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -397,8 +397,8 @@ static void render_countdown_gauge(grs_canvas &canvas)
 		if (!is_D2_OEM && !is_MAC_SHARE && !is_SHAREWARE)    // no countdown on registered only
 		{
 			//	On last level, we don't want a countdown.
-			/* Pedigree: our last level counts down like the others. */
-			if (!DXX_PEDIGREE && PLAYING_BUILTIN_MISSION && Current_level_num == Current_mission->last_level)
+			/* FreeFall: our last level counts down like the others. */
+			if (!DXX_OWN_CONTENT && PLAYING_BUILTIN_MISSION && Current_level_num == Current_mission->last_level)
 			{
 				if (!(Game_mode & GM_MULTI))
 					return;

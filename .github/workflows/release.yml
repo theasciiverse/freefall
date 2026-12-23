@@ -1,8 +1,8 @@
-# Builds Pedigree for the Asciiverse catalog: one archive per target,
-# named pedigree-<target>.tar.gz, plus a SHA256SUMS file, attached to a
+# Builds FreeFall for the Asciiverse catalog: one archive per target,
+# named freefall-<target>.tar.gz, plus a SHA256SUMS file, attached to a
 # GitHub release (hub/catalog/SCHEMA.md, release.source = "github"). Each
-# archive holds the start script, the binary in lib/, the game data in
-# data/, and the licences (asciiverse/stage.sh).
+# archive holds the first screen (launcher/, Rust), the three engines in
+# lib/, our game data in data/, and the licenses (asciiverse/stage.sh).
 #
 # Tags look like v0.9.0: our own version. Linux: glibc, built on
 # Ubuntu 22.04 so it runs on glibc 2.35 and newer, with GCC 14 from the
@@ -35,7 +35,7 @@ on:
         default: false
 
 env:
-  ID: pedigree
+  ID: freefall
   TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
@@ -64,6 +64,7 @@ jobs:
             libchafa-dev libglib2.0-dev libpcre2-dev libasound2-dev libpulse-dev \
             libudev-dev libpipewire-0.3-dev
           pip3 install scons==4.11.1 numpy pillow
+          rustup toolchain install stable --profile minimal && rustup default stable
 
       - name: Build
         env:
@@ -71,10 +72,12 @@ jobs:
           CXX: g++-14
         run: |
           sh asciiverse/build.sh
-          file build/release/pedigree
-          ldd build/release/pedigree
-          # libc and libm only
-          ! ldd build/release/pedigree | grep -v -E 'linux-vdso|libc\.so|libm\.so|libmvec\.so|ld-linux'
+          file build/release/freefall build/release/lib/*
+          # libc and libm only (and the compiler's own library for Rust)
+          for f in build/release/freefall build/release/lib/*; do
+            ldd "$f"
+            if ldd "$f" | grep -v -E 'linux-vdso|libc\.so|libm\.so|libmvec\.so|libgcc_s\.so|ld-linux'; then echo \"$f: links more than it should\"; exit 1; fi
+          done
 
       - name: Smoke test
         # the staged game in a 100x30 pseudo-terminal, silent: the main
@@ -83,12 +86,12 @@ jobs:
           sh asciiverse/stage.sh
           export HOME="$RUNNER_TEMP/home" XDG_STATE_HOME="$RUNNER_TEMP/state"
           mkdir -p "$HOME"
-          (sleep 4; printf 'ace\r'; sleep 4) | PEDIGREE_TEXTLOG="$RUNNER_TEMP/text.txt" script -qec \
-            "stty cols 100 rows 30; timeout 10 stage/pedigree -nosound -nomusic" \
+          (sleep 4; printf 'ace\r'; sleep 4) | FREEFALL_TEXTLOG="$RUNNER_TEMP/text.txt" script -qec \
+            "stty cols 100 rows 30; timeout 10 stage/freefall reach -nosound -nomusic" \
             /dev/null >smoke.out 2>&1 || true
           v=${TAG#v}; case $TAG in v*) ;; *) v= ;; esac
-          grep -a "Pedigree $v" "$RUNNER_TEMP/text.txt" || { cat "$RUNNER_TEMP/text.txt"; exit 1; }
-          ls "$XDG_STATE_HOME/pedigree"
+          grep -a "FreeFall $v" "$RUNNER_TEMP/text.txt" || { cat "$RUNNER_TEMP/text.txt"; exit 1; }
+          ls "$XDG_STATE_HOME/freefall/reach"
 
       - name: Package for av
         run: |
@@ -118,7 +121,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: game-data
-          path: build/data/pedigree.hog
+          path: build/data/freefall.hog
 
   macos:
     needs: [data]
@@ -147,16 +150,20 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install scons==4.11.1
           command -v pkg-config || brew install pkgconf
+          rustup toolchain install stable --profile minimal && rustup default stable
+          rustup target add ${{ matrix.target }}
           clang++ --version
 
       - name: Build
         run: |
           ARCH=${{ matrix.arch }} SCONS="$RUNNER_TEMP/venv/bin/scons" sh asciiverse/build-port.sh
-          file build/release/pedigree
-          lipo -archs build/release/pedigree | grep -x ${{ matrix.arch }}
-          otool -L build/release/pedigree
           # system libraries and frameworks only
-          ! otool -L build/release/pedigree | tail -n +2 | grep -v -E '^\s*(/usr/lib/|/System/Library/)'
+          for f in build/release/freefall build/release/lib/*; do
+            file "$f"
+            lipo -archs "$f" | grep -x ${{ matrix.arch }}
+            otool -L "$f"
+            if otool -L "$f" | tail -n +2 | grep -v -E '^\s*(/usr/lib/|/System/Library/)'; then echo \"$f: links more than it should\"; exit 1; fi
+          done
 
       - name: Smoke test
         # x86-64 only (this Intel runner does not run ARM64): the staged
@@ -167,12 +174,12 @@ jobs:
           sh asciiverse/stage.sh
           export HOME="$RUNNER_TEMP/home" XDG_STATE_HOME="$RUNNER_TEMP/state"
           mkdir -p "$HOME"
-          (sleep 4; printf 'ace\r'; sleep 4) | PEDIGREE_TEXTLOG="$RUNNER_TEMP/text.txt" script -q smoke.out sh -c \
-            'stty cols 100 rows 30; perl -e "alarm shift; exec @ARGV" 10 stage/pedigree -nosound -nomusic' \
+          (sleep 4; printf 'ace\r'; sleep 4) | FREEFALL_TEXTLOG="$RUNNER_TEMP/text.txt" script -q smoke.out sh -c \
+            'stty cols 100 rows 30; perl -e "alarm shift; exec @ARGV" 10 stage/freefall reach -nosound -nomusic' \
             >/dev/null 2>&1 || true
           v=${TAG#v}; case $TAG in v*) ;; *) v= ;; esac
-          grep -a "Pedigree $v" "$RUNNER_TEMP/text.txt" || { cat "$RUNNER_TEMP/text.txt"; cat -v smoke.out | tail -20; exit 1; }
-          ls "$XDG_STATE_HOME/pedigree"
+          grep -a "FreeFall $v" "$RUNNER_TEMP/text.txt" || { cat "$RUNNER_TEMP/text.txt"; cat -v smoke.out | tail -20; exit 1; }
+          ls "$XDG_STATE_HOME/freefall/reach"
 
       - name: Package for av
         run: |
@@ -230,29 +237,43 @@ jobs:
           echo "SCONS=$py -m SCons" >> "$GITHUB_ENV"
           clang++ --version
 
+      - name: Build the first screen
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo build --release --locked --manifest-path launcher/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory -Force build\release | Out-Null
+          Copy-Item launcher\target\release\freefall.exe build\release\
+
       - name: Build
         run: |
           CC=clang CXX=clang++ sh asciiverse/build-port.sh
-          file build/release/pedigree.exe
           # system DLLs only
-          llvm-objdump -p build/release/pedigree.exe | grep 'DLL Name'
-          ! llvm-objdump -p build/release/pedigree.exe | grep 'DLL Name' | grep -v -i -E 'kernel32|msvcrt|api-ms-win-|ucrtbase|winmm|ws2_32|wsock32|ole32|oleaut32|user32|advapi32|gdi32|imm32|shell32|setupapi|version|cfgmgr32|hid|dinput8|xinput|uuid|rpcrt4|shlwapi|bcrypt|crypt32'
+          for f in build/release/freefall.exe build/release/lib/*.exe; do
+          file "$f"
+          llvm-objdump -p "$f" | grep 'DLL Name'
+          if llvm-objdump -p "$f" | grep 'DLL Name' | grep -v -i -E 'kernel32|msvcrt|api-ms-win-|ucrtbase|winmm|ws2_32|wsock32|ole32|oleaut32|user32|advapi32|gdi32|imm32|shell32|setupapi|version|cfgmgr32|hid|dinput8|xinput|uuid|rpcrt4|shlwapi|bcrypt|bcryptprimitives|crypt32|ntdll|userenv|secur32'; then echo \"$f: links more than it should\"; exit 1; fi
+          done
           sh asciiverse/stage.sh
 
       - name: Smoke test
         # the staged game in a pseudo console (ConPTY), 100x30, silent: a
         # pilot is made and the main menu comes up with our version on it;
-        # pilots and settings in %LOCALAPPDATA%\pedigree
+        # pilots and settings in %LOCALAPPDATA%\freefall\reach
         shell: pwsh
         run: |
           python -m pip install --quiet pywinpty
           $env:LOCALAPPDATA = "$env:RUNNER_TEMP\h"
           New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
           $v = if ($env:TAG -like 'v*') { $env:TAG.Substring(1) } else { '' }
-          python asciiverse/smoke-windows.py stage\pedigree.exe "$env:RUNNER_TEMP\text.txt" "$v"
+          python asciiverse/smoke-windows.py stage\freefall.exe "$env:RUNNER_TEMP\text.txt" "$v"
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Get-ChildItem -Recurse "$env:LOCALAPPDATA\pedigree" | Format-Table FullName
-          if (-not (Test-Path "$env:LOCALAPPDATA\pedigree\gamelog.txt")) { exit 1 }
+          Get-ChildItem -Recurse "$env:LOCALAPPDATA\freefall" | Format-Table FullName
+          if (-not (Test-Path "$env:LOCALAPPDATA\freefall\reach\gamelog.txt")) { exit 1 }
 
       - name: Package for av
         run: |
@@ -285,6 +306,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Pedigree $TAG" \
-                 --notes "Pedigree ${TAG#v}: a six-degrees-of-freedom mine shooter in the terminal, on the DXX-Rebirth engine with a world of its own: five levels, the Foreman, our own sounds, CC0 walls, models and music. Built for the Asciiverse catalog; Linux, macOS and Windows, x86-64 and ARM64."
+            || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "FreeFall $TAG" \
+                 --notes "FreeFall ${TAG#v}: a six-degrees-of-freedom mine shooter in the terminal, on the DXX-Rebirth engine. Fly our own mines, the Cinder Reach (five levels so far), the free demos of Descent and Descent II, or the full games from your own copy. Built for the Asciiverse catalog; Linux, macOS and Windows, x86-64 and ARM64."
           gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY" --clobber

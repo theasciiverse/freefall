@@ -1,4 +1,4 @@
-/* Pedigree: the crash handler reads x86 registers; on Windows ARM64 the
+/* FreeFall: the crash handler reads x86 registers; on Windows ARM64 the
  * program starts without it (similar/main/inferno.cpp calls the stub). */
 #if defined(__aarch64__)
 void d_set_exception_handler();
@@ -8,7 +8,7 @@ void d_set_exception_handler()
 #else
 #include <array>
 #include <cstdint>
-#include <cstdio>	// Pedigree: libc++ includes neither through the others
+#include <cstdio>	// FreeFall: libc++ includes neither through the others
 #include <string>
 #include <exception>
 #include <stdexcept>

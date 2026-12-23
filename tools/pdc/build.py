@@ -1,4 +1,4 @@
-"""Build pedigree.hog from data/.
+"""Build freefall.hog from data/.
 
     python3 -m tools.pdc.build [--out build/data]
 
@@ -17,11 +17,11 @@ DATA = os.path.join(ROOT, "data")
 
 
 def mission(levels):
-    head = ("name = Pedigree\n"
+    head = ("name = The Cinder Reach\n"
             "type = normal\n"
             f"num_levels = {len(levels)}\n")
     return (head + "".join(f"{n}\n" for n in levels) + "num_secrets = 0\n"
-            "briefing = pedigree.tex\nending = pedigree.tex\n").encode("ascii")
+            "briefing = freefall.tex\nending = freefall.tex\n").encode("ascii")
 
 
 def music():
@@ -73,14 +73,14 @@ def pictures(pal6, glyphs):
 def build(out_dir, levels_dir=None):
     levels_dir = levels_dir or os.path.join(DATA, "levels")
     pal6 = P.default_palette()
-    glyphs = font.load_glyphs(os.path.join(DATA, "fonts", "pedigree5x7.txt"))
+    glyphs = font.load_glyphs(os.path.join(DATA, "fonts", "freefall5x7.txt"))
     pal = P.build_256(pal6)
     files = [("default.256", pal), ("groupa.256", pal), ("palette.256", pal), ("credits.256", pal)]
     files += fonts(pal6, glyphs)
     files += pictures(pal6, glyphs)
     files.append(("descent.tex", text.build_tex(os.path.join(DATA, "text", "strings.txt"))))
     with open(os.path.join(DATA, "text", "briefing.txt"), encoding="ascii") as f:
-        files.append(("pedigree.tex", f.read().encode("ascii")))     # briefings and ending
+        files.append(("freefall.tex", f.read().encode("ascii")))     # briefings and ending
     with open(os.path.join(DATA, "text", "credits.txt"), encoding="ascii") as f:
         files.append(("credits.tex", f.read().encode("ascii")))      # the credits roll
     pig = tables.Pig()
@@ -126,10 +126,10 @@ def build(out_dir, levels_dir=None):
         s22.add(name, sounds.to_u8(x))
         s11.add(name, sounds.to_u8(x, rate=sounds.RATE // 2))
     files += [("descent2.s22", s22.build()), ("descent2.s11", s11.build())]
-    files.append(("pedigree.mn2", mission(level_files)))
+    files.append(("freefall.mn2", mission(level_files)))
     files += music()
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "pedigree.hog")
+    path = os.path.join(out_dir, "freefall.hog")
     blob = hog.build_hog(files)
     with open(path, "wb") as f:
         f.write(blob)

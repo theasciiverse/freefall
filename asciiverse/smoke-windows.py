@@ -1,11 +1,11 @@
 """Smoke test of the Windows build in a pseudo console (ConPTY, through
 pywinpty), as the catalog's own smoke test runs it: the staged game, 100x30,
 silent; a pilot is made (ace, Enter) and the main menu must come up with
-our version on it (PEDIGREE_TEXTLOG lists the text handed to the terminal).
+our version on it (FREEFALL_TEXTLOG lists the text handed to the terminal).
 
-  python asciiverse/smoke-windows.py stage\\pedigree.exe TEXTLOG VERSION
+  python asciiverse/smoke-windows.py stage\\freefall.exe TEXTLOG VERSION
 
-VERSION empty: any "Pedigree " line will do (a branch build).
+VERSION empty: any "FreeFall " line will do (a branch build).
 """
 import os
 import subprocess
@@ -16,10 +16,10 @@ import time
 from winpty import PtyProcess
 
 exe, textlog, version = sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else ""
-os.environ["PEDIGREE_TEXTLOG"] = textlog
+os.environ["FREEFALL_TEXTLOG"] = textlog
 # pywinpty looks the program up with shutil.which on the first word as
 # written (quotes kept), so an absolute path, quoted only when it must be
-p = PtyProcess.spawn(subprocess.list2cmdline([os.path.abspath(exe), "-nosound", "-nomusic"]),
+p = PtyProcess.spawn(subprocess.list2cmdline([os.path.abspath(exe), "reach", "-nosound", "-nomusic"]),
                      dimensions=(30, 100))
 out = []
 
@@ -51,7 +51,7 @@ print("still running" if alive else f"exited with {code}")
 print(f"terminal output: {sum(len(c) for c in out)} characters")
 print("--- text handed to the terminal (first 40 lines)")
 print("\n".join(text.splitlines()[:40]))
-want = f"Pedigree {version}"
+want = f"FreeFall {version}"
 ok = alive and any(want in line for line in text.splitlines())
 if not ok:
     print("--- last terminal output")

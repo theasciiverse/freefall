@@ -61,7 +61,7 @@ int av_pointer_choose(const av_pointer_opts *o)
     fallback_why[0] = 0;
     if (opts.dev && (opts.mode == AV_MOUSE_TERM ||
                      opts.mode == AV_MOUSE_NONE)) {
-        fprintf(stderr, "pedigree: --mouse-dev is ignored with "
+        fprintf(stderr, "freefall: --mouse-dev is ignored with "
                 "--mouse=%s\n", opts.mode == AV_MOUSE_TERM ? "term" : "none");
         opts.dev = NULL;
     }
@@ -79,7 +79,7 @@ int av_pointer_choose(const av_pointer_opts *o)
         return 0;
     }
     if (required) {
-        fprintf(stderr, "pedigree: mouse: %s\n", err);
+        fprintf(stderr, "freefall: mouse: %s\n", err);
         return -1;
     }
     snprintf(fallback_why, sizeof(fallback_why), "%s", err);

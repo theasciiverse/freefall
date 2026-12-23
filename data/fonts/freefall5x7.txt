@@ -1,4 +1,4 @@
-# Pedigree's own pixel font, drawn for this game. 5 wide, 7 tall above the
+# FreeFall's own pixel font, drawn for this game. 5 wide, 7 tall above the
 # baseline, 2 rows below for descenders. One glyph per block: a line with
 # the character in quotes (or "space"), then its rows. '#' is ink.
 # SPDX-License-Identifier: GPL-3.0-or-later

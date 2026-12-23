@@ -1,21 +1,47 @@
-# Pedigree
+# FreeFall
 
-A six-degrees-of-freedom mine shooter drawn in the terminal: the engine of
-a 1995 classic (DXX-Rebirth's Descent 2 engine) filled only with content of
-our own, the way Freedoom and Aftershock are. No original game data is
-needed, shipped or searched for (name settled with David 2026-11-27).
-Playable since 2026-11-27: five levels, a boss, briefings and an ending;
-played by David (said 2026-12-23): "plays well!"
+A six-degrees-of-freedom mine shooter drawn in the terminal, on the engine
+of a 1995 classic (DXX-Rebirth). It opens on a menu of what to fly (David,
+2026-12-23): our own levels, the free demos of Descent 1 and 2, or the full
+games from the player's own copy.
 
-The name plays on the other meaning of "descent": ancestry, a line of
-descent. The store page may wink at that; it never names the original.
+It was called **Pedigree** until 0.10.5 and had only our own levels; David
+renamed the title, the repository and everything else on 2026-12-23.
+Pedigree's pilots and saved games are brought along on the first start
+(`bring_old_pilots` in `launcher/src/games.rs`).
 
 ## Identity rules
 
-- The title is **Pedigree**. Never "Descent", Parallax's or Interplay's
-  names, logos, robot, place or weapon names, or story texts anywhere: title,
-  menus, HUD, messages, briefings, store text, commits.
-- Our own world, story, robots and names.
+- The title is **FreeFall** (ids, files and folders: `freefall`). Our own
+  campaign is **The Cinder Reach**.
+- The menu and the store page name Descent and Descent II for what they
+  are. Our own campaign keeps to its own world: none of Descent's names,
+  robots, places, weapons or texts in its menus, HUD, messages, briefings.
+- Player-visible names in the engine go through `DXX_OURS(ours, theirs)`
+  (`common/include/freefall_text.h`).
+
+## The menu and the three engines (2026-12-23)
+
+- `launcher/` (Rust + Ratatui) is the program av starts. It runs an engine
+  with `-hogdir` and `D1X_REBIRTH_HOME`/`D2X_REBIRTH_HOME` set, waits, and
+  shows the menu again. Installed: engines in `lib/` (`reach`, `descent1`,
+  `descent2`), our data in `data/`. In a checkout it finds `build/term`,
+  `build/d1` and `build/d2` itself.
+- SConstruct: `term=1` draws in the terminal (`DXX_USE_TERM`);
+  `originals=1` with it plays the original games' data under their own
+  names. `DXX_OWN_CONTENT` is term without originals: our names and data.
+- **Demos are downloaded, never shipped:** Descent 1's may be passed on
+  unmodified, but Descent 2's license rules out bundling it with another
+  product. From icculus.org/d2x/data, pinned by sha256.
+- **Own copies:** GOG's `.sh` (a zip) and `.exe` (Inno Setup, read by the
+  `inno` crate, nothing run), a folder, or where GOG and Steam install.
+  Tested on GOG's Descent 1.0.2 `.sh` and Descent 2 1.1 `.exe`.
+- Files: `~/.local/share/freefall/{demo1,demo2,descent1,descent2}` for
+  game data, `~/.local/state/freefall/{reach,...}` for pilots and saves.
+- Raise the version in `launcher/Cargo.toml` and `FREEFALL_VERSION`
+  (term/freefall_term.h) together.
+- `launcher/THIRD-PARTY.txt` lists the crates' licenses: refresh it when
+  the dependencies change.
 
 ## What was checked (2026-11-27)
 
@@ -53,7 +79,7 @@ This folder is a git repo on DXX-Rebirth (remote `upstream`, full history;
   bottom row kept out of the picture: shields, energy, gun, missiles,
   miners, invulnerability, the countdown, spare ships and score in real
   terminal text. gauges.cpp reports them while drawing the HUD
-  (`term/pedigree_hud.h`) and no longer draws its own corner text in the
+  (`term/freefall_hud.h`) and no longer draws its own corner text in the
   term build; gr_flip hands each frame's report over, so menus and
   briefings leave the bar empty. HUD messages (pick-ups, warnings) are
   terminal text too, centred in the top rows over the picture darkened
@@ -68,15 +94,15 @@ This folder is a git repo on DXX-Rebirth (remote `upstream`, full history;
   it. av_overlay.c places each line at its cell over the picture
   darkened (the half-block family) or writes it after the frame
   (chafa, caca). The big font loses its size this way.
-- Engine hooks, each marked `Pedigree:` and behind `DXX_USE_TERM`: `main`
+- Engine hooks, each marked `FreeFall:` and behind `DXX_USE_TERM`: `main`
   strips our options (`--video=`, `--symbols=`), `event_poll` pumps the
   terminal first, and the console never prints to stdout (stdout is the
   picture). `SConstruct` has a `term` option.
 - Tools not on the system: SCons in a venv at
-  `~/.local/share/pedigree-tools`, PhysicsFS 3.2.0 built static into
+  `~/.local/share/freefall-tools`, PhysicsFS 3.2.0 built static into
   `build/deps` (sha256 1991500e...d560).
 
-Releases (from v0.9.0, 2026-11-28): set `PEDIGREE_VERSION` in `term/pedigree_term.h` first (the smoke test checks the menu shows it), then a `v*` tag runs
+Releases (from v0.9.0, 2026-11-28): set `FREEFALL_VERSION` in `term/freefall_term.h` first (the smoke test checks the menu shows it), then a `v*` tag runs
 `.github/workflows/release.yml` (DXX-Rebirth's own workflows are gone):
 Linux x86-64 and ARM64 on Ubuntu 22.04 with GCC 14 from the toolchain PPA
 (the engine needs C++23 deducing this, so GCC 13 is too old).
@@ -84,9 +110,7 @@ Linux x86-64 and ARM64 on Ubuntu 22.04 with GCC 14 from the toolchain PPA
 PhysicsFS static from pinned tarballs, takes libpng, zlib, chafa and GLib
 from their static archives, and links libstdc++ in: the binary needs libc
 and libm only, SDL loads ALSA, PulseAudio, PipeWire and udev at run time.
-`asciiverse/stage.sh` lays out the archive; the start script
-`asciiverse/pedigree` points D2X_REBIRTH_HOME at
-`$XDG_STATE_HOME/pedigree` (pilots, settings, scores). Test the release
+`asciiverse/stage.sh` lays out the archive. Test the release
 build locally in `docker run ubuntu:22.04` (`--memory=4g`) on a fresh
 clone. Our tags are plain `vX.Y.Z`; the upstream remote's tags are
 DXX-Rebirth's, so never `git push --tags`, push our tag by name.
@@ -102,10 +126,10 @@ CLANGARM64 on windows-11-arm), one static console .exe, smoke-tested in
 ConPTY by `asciiverse/smoke-windows.py`. The terminal layer is
 Aftershock's portable one (av_term.c: termios on POSIX, the console in VT
 mode on Windows; av_clock.h, av_keys.c, av_evdev.c to match).
-`term/pedigree_home.c` does on Windows what the start script does
-elsewhere: `D2X_REBIRTH_HOME` = `%LOCALAPPDATA%\pedigree\` and
+`term/freefall_home.c` covers an engine started without the menu on
+Windows: `D2X_REBIRTH_HOME` = `%LOCALAPPDATA%\freefall\` and
 `-hogdir` = `data\` beside the program (physfsx.cpp reads the variable
-on Windows in the term build). Engine changes for it, marked `Pedigree:`:
+on Windows in the term build). Engine changes for it, marked `FreeFall:`:
 the term build uses the SDL message box file's term path on macOS and
 Windows too (no message box can block the game), a console program
 (`-mconsole`), the x86 crash handler stubbed on ARM64 (except.cpp),
@@ -116,7 +140,7 @@ on rover: the Windows builds cross-compile with llvm-mingw.
 Build and run (always under the 4G scope, as in Aftershock):
 
     export PKG_CONFIG_PATH=$PWD/build/deps/lib/pkgconfig
-    systemd-run --user --scope -q -p MemoryMax=4G ~/.local/share/pedigree-tools/bin/scons -j8 \
+    systemd-run --user --scope -q -p MemoryMax=4G ~/.local/share/freefall-tools/bin/scons -j8 \
         d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 sdlimage=0 builddir=build/term
     ./build/term/d2x-rebirth/d2x-rebirth -nosound -nomusic --video=sextant
 
@@ -128,7 +152,7 @@ Picture and resolution: Options, Graphics, Picture... lists the pictures
 built in (half blocks, sextants, Mosaic, Braille, chafa three ways, caca;
 Mosaic, picture 7 since 2026-12-14, is chafa with blocks, sextants and
 the diagonal wedges only, `--video=chafa --symbols=mosaic`); the
-choice is saved as `picture=N` in `~/.d2x-rebirth/pedigree.cfg` and
+choice is saved as `picture=N` in `~/.d2x-rebirth/freefall.cfg` and
 `--video=` overrides it. The engine resolution always follows the terminal
 and the picture (`choose_resolution` in term/gr.cpp: square pixels, a whole
 multiple of cols by rows*2, at least 2 for sextants and Braille, between
@@ -140,26 +164,26 @@ grab and original-CD track order are left out of the term build
 ## Data pipeline
 
 `tools/pdc` (Python 3 with numpy and Pillow; a build tool, never shipped)
-compiles `data/` into `build/data/pedigree.hog`:
+compiles `data/` into `build/data/freefall.hog`:
 
-    python3 -m tools.pdc.build            # writes build/data/pedigree.hog
+    python3 -m tools.pdc.build            # writes build/data/freefall.hog
     ./build/term/d2x-rebirth/d2x-rebirth -nosound -nomusic -hogdir build/data
 
 Inside the hog the engine's internal file names stay (`descent2.ham`,
 `groupa.pig`, `default.256`, `descent.tex`, ...); players never see them.
-The engine looks for `pedigree.hog` and the built-in campaign
-`pedigree.mn2` (term build only). What each module writes:
+The engine looks for `freefall.hog` and the built-in campaign
+`freefall.mn2` (term build only). What each module writes:
 
 - `palette.py`: our palette (grey ramp, thirteen hue ramps, glows; 254 and
   255 reserved) and its 34-level fade table.
-- `font.py`: fonts from `data/fonts/pedigree5x7.txt`, our own pixel font;
+- `font.py`: fonts from `data/fonts/freefall5x7.txt`, our own pixel font;
   colour fonts for menus, mono for the HUD, `h` versions at double size.
 - `pcx.py`, `art.py`: menu pictures; generated rock and the title word for
   now. The term build reads PCX itself (no SDL_image).
 - `text.py`: `descent.tex` from `data/text/strings.txt`, all 649 UI
   strings in our own words. World names in it (weapons, power-ups, modes,
   difficulty) are placeholders to rename together; a few more sit in
-  engine source behind `Pedigree:` hooks (gauges.cpp, powerup.cpp).
+  engine source behind `FreeFall:` hooks (gauges.cpp, powerup.cpp).
   Never a trailing space in strings.txt.
 - `tables.py`: the HAM (game tables), PIG (bitmaps) and S22/S11 (sounds).
   The HAM layout is bm_read_all's order in similar/main/bm.cpp and ends
@@ -246,7 +270,7 @@ half volume, SOURCES.txt), listed in `descent.sng` in the engine's order
 turn). SDL_mixer plays OGG from the hog; MIDI is avoided (it needs a
 soundfont on the player's machine).
 
-Briefings: `data/text/briefing.txt` goes into the hog as `pedigree.tex`
+Briefings: `data/text/briefing.txt` goes into the hog as `freefall.tex`
 (plain text) and the mission file names it as briefing and ending.
 `$S<n>` starts the screens before level n (the ending is the number
 after the last level, patched in titles.cpp for our built-in campaign),
@@ -270,7 +294,7 @@ level05 Foreman's Hall (the Spray Gun and Seekers on two branches, a gallery
 with an energy station and a repair bay, the Foreman in a red hall);
 `python3 -m tools.pdc.check` says what each level holds and whether
 every cube and the exit can be reached; every
-`data/levels/*.txt` becomes a level of `pedigree.mn2`, in name order.
+`data/levels/*.txt` becomes a level of `freefall.mn2`, in name order.
 Robots: drone (model 1), wasp (model 4, fast, rapid stings, weapon 10),
 brute (model 5, slow, 60 shields, two guns, heavy bolts, weapon 24,
 drops a shield boost half the time), sentry (model 6), and the boss, the
@@ -312,18 +336,18 @@ the countdown, also on our last level (cntrlcen.cpp and gamerend.cpp
 skip it on the original's last level). Names the engine hard-codes
 (weapon key labels, missile camera labels, the helper robot, automap
 system names, pick-up and multiplayer texts) go through
-`DXX_OURS(ours, theirs)` from common/include/pedigree_text.h.
+`DXX_OURS(ours, theirs)` from common/include/freefall_text.h.
 
 Parallax's own compiler (`bmread.cpp`, editor builds only) reads
 BITMAPS.TBL and writes a PIG but no longer a HAM, so we write both
 ourselves.
 
-Testing: `PEDIGREE_FRAME=path.ppm` makes the game keep its latest frame
-as a PPM. `PEDIGREE_DEBUG=path` appends every key event the terminal
+Testing: `FREEFALL_FRAME=path.ppm` makes the game keep its latest frame
+as a PPM. `FREEFALL_DEBUG=path` appends every key event the terminal
 layer gives the engine and, four times a second, the ship's position,
 orientation, segment, thrust and control state, shields (`sh=`) and
 energy (`en=`) (term/gr.cpp), and every hit on the player (`hurt N by
-type T id I`, collide.cpp). `PEDIGREE_FRAMES=dir` keeps a numbered PPM
+type T id I`, collide.cpp). `FREEFALL_FRAMES=dir` keeps a numbered PPM
 every half second, for looking at a fight afterwards. Player gun points
 more than 5 units from the ship's centre never fire (laser.cpp). `tools/test/keyrun.sh OUT "4:ace\r|2:\r|1:\r|1:\r|..."` plays the game
 with keys on a schedule (a new pilot, New game, first level,
@@ -336,7 +360,7 @@ plus status line; the frames hold only the engine's canvas); with
 `--message` it stops at the first frame showing a message,
 `--find=TEXT` at the first showing TEXT, `--back=K` K frames before the
 end (the last frames are often the quit clearing the screen; static
-screens send few frames). `PEDIGREE_TEXTLOG=path` (set by keyrun.sh as
+screens send few frames). `FREEFALL_TEXTLOG=path` (set by keyrun.sh as
 OUT/text.txt) logs every line of text handed to the terminal: x, y,
 w, h, centred, palette colour, text. `tools/test/vpad.py "8:a|2:b|1:ly=-32000|..."`,
 started just before keyrun.sh, plugs in a virtual Xbox 360 pad through
@@ -348,9 +372,9 @@ in mid-game is found too, except under `env -i` (the recording script),
 so the pad goes in before the game there.
 
 `tools/test/pilot.py OUT/dbg.txt --start=6 --time=S --log=FILE`, started
-beside keyrun.sh with `PEDIGREE_DEBUG_HZ=20`, is an autopilot on that pad:
+beside keyrun.sh with `FREEFALL_DEBUG_HZ=20`, is an autopilot on that pad:
 it plans routes over the level files (cubes of 20 units), steers by the
-ship state in PEDIGREE_DEBUG (which also logs `play lvl= fly= cc= cd=
+ship state in FREEFALL_DEBUG (which also logs `play lvl= fly= cc= cd=
 dead= end=` and the reactor), shoots robots it can see while weaving,
 picks up the miners, shoots the reactor, flies out, presses A outside
 flight, backs off and shoots when stuck (barrels), and ends with time and

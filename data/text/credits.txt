@@ -1,5 +1,5 @@
 ; The credits roll (the engine's credits.tex): $ big, * heading, ; comment.
-$PEDIGREE
+$FREEFALL
 an Asciiverse game
 
 
@@ -23,7 +23,7 @@ Juhani Junkala
 5 Action Chiptunes, CC0
 
 
-*MADE FOR PEDIGREE
+*MADE FOR FREEFALL
 the levels and the story,
 the sounds and the sprites,
 the fonts, the data compiler

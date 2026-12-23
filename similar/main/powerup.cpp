@@ -62,7 +62,7 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #include "d_levelstate.h"
 #include "partial_range.h"
 #include "vclip.h"
-#include "pedigree_text.h"
+#include "freefall_text.h"
 
 namespace dcx {
 uint8_t N_powerup_types;
@@ -664,8 +664,8 @@ int do_powerup(const vmobjptridx_t obj)
 			break;
 
 		case powerup_type_t::POW_AMMO_RACK:
-#if DXX_PEDIGREE
-			/* Pedigree: our own name (placeholder). */
+#if DXX_OWN_CONTENT
+			/* FreeFall: our own name (placeholder). */
 			used = player_hit_powerup<player_flag::ammo_rack>(player_info, "the Ammo pod", player_hit_basic_sound_powerup<15, 0, 15, powerup_type_t::POW_AMMO_RACK>("AMMO POD!"));
 #else
 			used = player_hit_powerup<player_flag::ammo_rack>(player_info, "the Ammo rack", player_hit_basic_sound_powerup<15, 0, 15, powerup_type_t::POW_AMMO_RACK>("AMMO RACK!"));
@@ -673,8 +673,8 @@ int do_powerup(const vmobjptridx_t obj)
 			break;
 
 		case powerup_type_t::POW_AFTERBURNER:
-#if DXX_PEDIGREE
-			/* Pedigree: our own name (placeholder, as TXT 643). */
+#if DXX_OWN_CONTENT
+			/* FreeFall: our own name (placeholder, as TXT 643). */
 			used = player_hit_powerup<player_flag::afterburner>(player_info, "the Booster", player_hit_afterburner_powerup("BOOSTER!"));
 #else
 			used = player_hit_powerup<player_flag::afterburner>(player_info, "the Afterburner", player_hit_afterburner_powerup("AFTERBURNER!"));

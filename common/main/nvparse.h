@@ -61,7 +61,7 @@ template <std::integral T>
 [[nodiscard]]
 static inline auto convert_integer(const std::span<char>::iterator value, int base, auto libc_str_to_integer)
 {
-	/* Pedigree: std::to_address, not .base(): libc++'s iterator (macOS,
+	/* FreeFall: std::to_address, not .base(): libc++'s iterator (macOS,
 	 * Windows ARM64) has no base() */
 	return convert_integer<T>(std::to_address(value), base, libc_str_to_integer);
 }

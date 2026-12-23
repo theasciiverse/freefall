@@ -464,14 +464,14 @@ inside:
 }
 
 #if DXX_USE_TERM
-void pedigree_text_cover_canvas(const grs_canvas &canvas);
+void freefall_text_cover_canvas(const grs_canvas &canvas);
 #endif
 
 void show_fullscr(grs_canvas &canvas, grs_bitmap &bm, bool fill)
 {
 #if DXX_USE_TERM
-	/* Pedigree: a picture drawn over the screen hides the text under it. */
-	pedigree_text_cover_canvas(canvas);
+	/* FreeFall: a picture drawn over the screen hides the text under it. */
+	freefall_text_cover_canvas(canvas);
 #endif
 	auto &scr = canvas.cv_bitmap;
 #if DXX_USE_OGL

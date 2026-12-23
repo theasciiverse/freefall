@@ -60,7 +60,7 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #include "d_zip.h"
 #include "serial.h"
 
-/* Pedigree: our digits are all one width; glyph 132 is the slider's end. */
+/* FreeFall: our digits are all one width; glyph 132 is the slider's end. */
 #if DXX_USE_TERM
 #define DXX_WIDE_ONE	'1'
 #else
@@ -166,8 +166,8 @@ static auto build_builtin_placeholder_scores() ->
 	all_scores
 #endif
 {
-	/* Pedigree: the table starts with pilots of our own. */
-#if DXX_PEDIGREE
+	/* FreeFall: the table starts with pilots of our own. */
+#if DXX_OWN_CONTENT
 #define DXX_SCORE_NAME(OURS, THEIRS)	OURS
 #else
 #define DXX_SCORE_NAME(OURS, THEIRS)	THEIRS

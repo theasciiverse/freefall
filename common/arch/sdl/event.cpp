@@ -28,7 +28,7 @@
 #include "args.h"
 #include "partial_range.h"
 #if DXX_USE_TERM
-#include "term/pedigree_term.h"
+#include "term/freefall_term.h"
 #endif
 
 namespace dcx {
@@ -91,8 +91,8 @@ window_event_result event_poll()
 		std::array<SDL_Event, 128> events;
 
 #if DXX_USE_TERM
-		/* Pedigree: terminal keys into SDL's queue first. */
-		pedigree::term_pump();
+		/* FreeFall: terminal keys into SDL's queue first. */
+		freefall::term_pump();
 #endif
 		SDL_PumpEvents();
 #if SDL_MAJOR_VERSION == 1
@@ -220,8 +220,8 @@ void event_flush()
 	for (;;)
 	{
 #if DXX_USE_TERM
-		/* Pedigree: terminal keys into SDL's queue first. */
-		pedigree::term_pump();
+		/* FreeFall: terminal keys into SDL's queue first. */
+		freefall::term_pump();
 #endif
 		SDL_PumpEvents();
 #if SDL_MAJOR_VERSION == 1

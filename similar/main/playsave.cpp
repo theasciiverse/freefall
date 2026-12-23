@@ -61,7 +61,7 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #include "d_range.h"
 #include "d_zip.h"
 #include "partial_range.h"
-#include "pedigree_text.h"
+#include "freefall_text.h"
 
 #define GameNameStr "game_name"
 #define GameModeStr "gamemode"

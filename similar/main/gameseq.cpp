@@ -71,7 +71,7 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #include "weapon.h"
 #include "sounds.h"
 #include "args.h"
-#include "pedigree_text.h"
+#include "freefall_text.h"
 #include "gameseq.h"
 #include "gamefont.h"
 #include "newmenu.h"

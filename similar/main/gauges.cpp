@@ -67,16 +67,16 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #include <utility>
 #if DXX_USE_TERM
 #include <cstring>
-#include "pedigree_hud.h"
-#include "pedigree_text.h"
+#include "freefall_hud.h"
+#include "freefall_text.h"
 #include "gameseq.h"
-/* Pedigree: the terminal build shows shields, energy, the weapons, lives
+/* FreeFall: the terminal build shows shields, energy, the weapons, lives
  * and score on a status line of real text (term/av_overlay.c) instead of
  * the corner text drawn here. */
-static pedigree_hud term_hud;
+static freefall_hud term_hud;
 #endif
 
-/* Pedigree: our digits are all one width; glyph 132 is the slider's end. */
+/* FreeFall: our digits are all one width; glyph 132 is the slider's end. */
 #if DXX_USE_TERM
 #define DXX_WIDE_ONE	'1'
 #else
@@ -1396,8 +1396,8 @@ static constexpr const char *SECONDARY_WEAPON_NAMES_VERY_SHORT(const secondary_w
 		case secondary_weapon_index::smart:		return TXT_SMART;
 		case secondary_weapon_index::mega:		return TXT_MEGA;
 #if DXX_BUILD_DESCENT == 2
-#if DXX_PEDIGREE
-		/* Pedigree: our own short names (placeholders, see data/text). */
+#if DXX_OWN_CONTENT
+		/* FreeFall: our own short names (placeholders, see data/text). */
 		case secondary_weapon_index::flash:	return "Dazzle";
 		case secondary_weapon_index::guided:		return "Remote";
 		case secondary_weapon_index::smart_mine:	return "SwrmMine";
@@ -4010,7 +4010,7 @@ void draw_hud(const d_robot_info_array &Robot_info, grs_canvas &canvas, const ob
 				? static_cast<int>((player_info.invulnerable_time + INVULNERABLE_TIME_MAX - GameTime64) / F1_0)
 				: 0;
 			std::snprintf(term_hud.level, sizeof(term_hud.level), "%s", static_cast<const char *>(Current_level_name));
-			pedigree_hud_report(&term_hud);
+			freefall_hud_report(&term_hud);
 		}
 #endif
 		if (!DXX_USE_TERM && PlayerCfg.CockpitMode[1] != cockpit_mode_t::status_bar)

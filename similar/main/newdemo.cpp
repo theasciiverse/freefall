@@ -1806,8 +1806,8 @@ static int newdemo_read_demo_start(const purpose_type purpose)
 #elif DXX_BUILD_DESCENT == 2
 	if (game_type < DEMO_GAME_TYPE) {
 		nm_messagebox(menu_title{nullptr}, {TXT_OK}, "%s %s\n%s", TXT_CANT_PLAYBACK, TXT_RECORDED, 
-#if DXX_PEDIGREE
-			"    by an older engine"	/* Pedigree: no original names */
+#if DXX_OWN_CONTENT
+			"    by an older engine"	/* FreeFall: no original names */
 #else
 			"    In Descent: First Strike"
 #endif
@@ -1816,8 +1816,8 @@ static int newdemo_read_demo_start(const purpose_type purpose)
 	}
 	if (game_type != DEMO_GAME_TYPE) {
 		nm_messagebox(menu_title{nullptr}, {TXT_OK}, "%s %s\n%s", TXT_CANT_PLAYBACK, TXT_RECORDED, 
-#if DXX_PEDIGREE
-			"   by an unknown engine"	/* Pedigree: no original names */
+#if DXX_OWN_CONTENT
+			"   by an unknown engine"	/* FreeFall: no original names */
 #else
 			"   In Unknown Descent version"
 #endif

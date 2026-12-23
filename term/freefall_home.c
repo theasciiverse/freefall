@@ -1,14 +1,11 @@
 /*
- * Pedigree: where the game keeps its files when there is no start script.
+ * FreeFall: where an engine keeps its files when it is started by hand.
  *
- * On Linux and macOS asciiverse/pedigree starts the game with
- * D2X_REBIRTH_HOME set to the player's state folder and -hogdir pointing
- * at data/.  On Windows av starts pedigree.exe itself, so the program does
- * the same: %LOCALAPPDATA%\pedigree\ for pilots, settings and scores
- * (unless D2X_REBIRTH_HOME is set already) and the data\ folder beside
- * the program.
+ * The first screen (launcher/) sets D1X_REBIRTH_HOME or D2X_REBIRTH_HOME
+ * and gives -hogdir.  On Windows, without them, this falls back to
+ * %LOCALAPPDATA%\freefall\ and the data\ folder beside the program.
  *
- * This file is part of Pedigree, built on DXX-Rebirth.  See COPYING.txt.
+ * This file is part of FreeFall, built on DXX-Rebirth.  See COPYING.txt.
  */
 #include <stddef.h>
 
@@ -20,7 +17,7 @@
 
 /* Sets D2X_REBIRTH_HOME when it is not set and writes the data folder's
  * path into hogdir.  Returns 0 when it could not find the program. */
-int pedigree_home_prepare(char *hogdir, size_t cap)
+int freefall_home_prepare(char *hogdir, size_t cap)
 {
     const char *home = getenv("D2X_REBIRTH_HOME");
     const char *local = getenv("LOCALAPPDATA");
@@ -31,7 +28,7 @@ int pedigree_home_prepare(char *hogdir, size_t cap)
     if (!(home && *home) && local && *local) {
         char path[MAX_PATH + 16];
 
-        snprintf(path, sizeof(path), "%s\\pedigree\\", local);
+        snprintf(path, sizeof(path), "%s\\freefall\\", local);
         _putenv_s("D2X_REBIRTH_HOME", path);
     }
     n = GetModuleFileNameA(NULL, exe, (DWORD)sizeof(exe));
@@ -47,7 +44,7 @@ int pedigree_home_prepare(char *hogdir, size_t cap)
 
 #else
 
-int pedigree_home_prepare(char *hogdir, size_t cap)
+int freefall_home_prepare(char *hogdir, size_t cap)
 {
     (void)hogdir;
     (void)cap;

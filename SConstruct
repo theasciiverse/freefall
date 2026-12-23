@@ -1475,11 +1475,11 @@ int main(int argc,char**argv)
 		_define_macro = self._define_macro
 		_define_macro(context, 'DXX_USE_OGL', int(user_settings.opengl))
 		_define_macro(context, 'DXX_USE_OGLES', int(user_settings.opengles))
-		# Pedigree: the terminal layer (term/).
+		# FreeFall: the terminal layer (term/).
 		_define_macro(context, 'DXX_USE_TERM', int(user_settings.term))
 		# Our own content and names, unless the build is for the player's copy
-		# of the original games (Freefall).
-		_define_macro(context, 'DXX_PEDIGREE', int(user_settings.term and not user_settings.freefall))
+		# of the original games.
+		_define_macro(context, 'DXX_OWN_CONTENT', int(user_settings.term and not user_settings.originals))
 		Result(f'''{self.msgprefix}: building with {
 			"OpenGL ES" if user_settings.opengles else
 			"OpenGL" if user_settings.opengl else
@@ -1779,7 +1779,7 @@ static void terminate_handler()
 	def check_libSDL2(self,context,_guess_flags={
 			'LIBS' : ['SDL2'] if sys.platform != 'darwin' else [],
 		}):
-		# Pedigree: the terminal build draws the software renderer's canvas
+		# FreeFall: the terminal build draws the software renderer's canvas
 		# itself and uses SDL2 only for sound and timing.
 		if not self.user_settings.opengl and not self.user_settings.term:
 			raise SCons.Errors.StopError('Rebirth does not support SDL2 without OpenGL.  Set opengl=1 or sdl2=0.')
@@ -3967,9 +3967,9 @@ class DXXCommon(LazyObjectConstructor):
 					('opengl', True, 'build with OpenGL support'),
 					('opengles', self.default_opengles, 'build with OpenGL ES support'),
 					('editor', False, 'include editor into build (!EXPERIMENTAL!)'),
-					# Pedigree: draw in the terminal (term/), no window.
-					('term', False, 'Pedigree: draw in the terminal instead of a window'),
-					('freefall', False, 'Freefall: with term=1, play the original games\' data instead of Pedigree\'s'),
+					# FreeFall: draw in the terminal (term/), no window.
+					('term', False, 'FreeFall: draw in the terminal instead of a window'),
+					('originals', False, 'FreeFall: with term=1, play the original games\' data instead of FreeFall\'s'),
 					('sdl2', self.default_sdl2, 'use libSDL2+SDL2_mixer (!EXPERIMENTAL!)'),
 					# Build with SDL_Image support for PCX file support
 					# Currently undocumented because the user experience
@@ -4286,7 +4286,7 @@ class DXXCommon(LazyObjectConstructor):
 		def adjust_environment(self,program,env):
 			env.Append(
 				CPPDEFINES = ['_WIN32', 'WIN32_LEAN_AND_MEAN'],
-				# Pedigree: the terminal build is a console program
+				# FreeFall: the terminal build is a console program
 				LINKFLAGS = ['-mconsole' if self.user_settings.term else '-mwindows'],
 			)
 	class DarwinPlatformSettings(_PlatformSettings):
@@ -5139,7 +5139,7 @@ class DXXArchive(DXXCommon):
 'common/arch/sdl/digi_mixer_music.cpp',
 'common/arch/sdl/jukebox.cpp',
 ))
-	# Pedigree: the terminal build never opens a message box (a warning
+	# FreeFall: the terminal build never opens a message box (a warning
 	# box would stop the game behind the terminal); the SDL file's term
 	# path logs warnings and hands fatal errors to the terminal layer.
 	class Win32PlatformSettings(DXXCommon.Win32PlatformSettings):
@@ -5358,7 +5358,7 @@ class DXXProgram(DXXCommon):
 		transform_target=_apply_target_name,
 	),
 	))
-	# Pedigree: the terminal layer.  term/*.c is the shared Asciiverse
+	# FreeFall: the terminal layer.  term/*.c is the shared Asciiverse
 	# frontend (pictures, terminal, keys, pointer, pad), term/*.cpp the glue.
 	get_objects_similar_arch_term = DXXCommon.create_lazy_object_states_getter((LazyObjectState(sources=(
 'term/gr.cpp',
@@ -5684,7 +5684,7 @@ class DXXProgram(DXXCommon):
 			static_objects_arch = static_archive_construction.get_objects_arch_ogl
 			objects_similar_arch = self.get_objects_similar_arch_ogl
 		elif user_settings.term:
-			# Pedigree: our terminal layer replaces the SDL window.
+			# FreeFall: our terminal layer replaces the SDL window.
 			static_objects_arch = static_archive_construction.get_objects_arch_sdl
 			objects_similar_arch = self.get_objects_similar_arch_term
 			env.Append(LIBS = ['pthread'], CPPPATH = ['term'])
@@ -5699,7 +5699,7 @@ class DXXProgram(DXXCommon):
 			csources = ['term/av_evdev.c', 'term/av_half.c', 'term/av_keys.c',
 				'term/av_look.c', 'term/av_overlay.c', 'term/av_pictures.c',
 				'term/av_pointer.c', 'term/av_render.c', 'term/av_term.c',
-				'term/pedigree_home.c']
+				'term/freefall_home.c']
 			# chafa and libcaca pictures when installed, as in Aftershock,
 			# and on Linux only, as there (no static GLib on macOS or
 			# Windows).  A release links them statically: PKG_CONFIG names

@@ -1,5 +1,5 @@
 /*
- * Pedigree: the terminal layer, as the engine sees it.
+ * FreeFall: the terminal layer, as the engine sees it.
  *
  * The software renderer draws into an 8-bit canvas as it always has;
  * term/gr.cpp turns each finished frame into RGB through the palette and
@@ -10,18 +10,18 @@
  * unchanged.  SDL2 is still used for sound, timing and those events; its
  * video driver is the dummy one, so no window ever opens.
  *
- * This file is part of Pedigree, built on DXX-Rebirth.  See COPYING.txt.
+ * This file is part of FreeFall, built on DXX-Rebirth.  See COPYING.txt.
  */
 #pragma once
 
 #include <cstddef>
 
 /* Shown on the main menu and in the log. */
-#define PEDIGREE_VERSION "0.10.5"
+#define FREEFALL_VERSION "0.11.0"
 
-extern "C" int pedigree_home_prepare(char *hogdir, std::size_t cap);
+extern "C" int freefall_home_prepare(char *hogdir, std::size_t cap);
 
-namespace pedigree {
+namespace freefall {
 
 /* Called first thing in main: takes our own options out of argv (the
  * engine refuses arguments it does not know) and returns the new argc. */
@@ -41,7 +41,7 @@ void term_resolution(unsigned &w, unsigned &h);
 extern void (*term_resolution_hook)();
 
 /* The Picture setting: numbers as in term/av_pictures.h, saved in
- * pedigree.cfg.  term_set_picture switches the picture at once; the caller
+ * freefall.cfg.  term_set_picture switches the picture at once; the caller
  * then applies term_resolution. */
 int term_picture();
 bool term_picture_available(int n);

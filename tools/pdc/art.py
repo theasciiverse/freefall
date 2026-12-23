@@ -1,5 +1,5 @@
 """Generated pictures for the menus until drawn ones replace them: a dark
-rock face (seeded noise) and the PEDIGREE word set in our pixel font.
+rock face (seeded noise) and the FREEFALL word set in our pixel font.
 
 SPDX-License-Identifier: GPL-3.0-or-later
 """
@@ -69,7 +69,7 @@ def text_width(text, glyphs, scale):
 def title_screen(h, w, pal6, glyphs, seed=7):
     idx = rock(h, w, pal6, seed)
     scale = max(2, w // 64)
-    word = "PEDIGREE"
+    word = "FREEFALL"
     tw = text_width(word, glyphs, scale)
     amber = [(1.0, 0.85, 0.35), (1.0, 0.7, 0.2), (0.95, 0.55, 0.1),
              (0.85, 0.4, 0.05), (0.7, 0.3, 0.05), (0.55, 0.22, 0.04), (0.45, 0.18, 0.03)]

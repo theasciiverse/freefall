@@ -1,6 +1,6 @@
 """Replay a recorded terminal stream (keyrun.sh's out.txt) into a cell grid
 and draw it: what the player's terminal showed at the end, status line and
-all, which the engine's own frames (PEDIGREE_FRAMES) do not include.
+all, which the engine's own frames (FREEFALL_FRAMES) do not include.
 
     python3 tools/test/screen.py OUT/out.txt screen.png [COLS ROWS] [--message]
 

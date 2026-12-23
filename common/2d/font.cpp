@@ -709,15 +709,15 @@ static grs_disk_font grs_disk_font_read(NamedPHYSFS_File fp)
 
 
 #if DXX_USE_TERM
-/* Pedigree: text on the screen is handed to the terminal as text
+/* FreeFall: text on the screen is handed to the terminal as text
  * (term/av_overlay.c) instead of being drawn in pixels, which at terminal
  * resolution are a few blurred dots.  Each line goes over with its place
  * on the screen and a palette colour: the font's own for colour fonts, the
  * canvas's font colour otherwise.  Text drawn off screen (into a bitmap)
  * is drawn as before. */
-extern "C" int pedigree_text(int x, int y, int w, int h, int centred, int colour, const char *s, int n);
-extern "C" void pedigree_text_cover(int x, int y, int w, int h);
-void pedigree_text_cover_canvas(const grs_canvas &canvas);	/* bitblt.cpp */
+extern "C" int freefall_text(int x, int y, int w, int h, int centred, int colour, const char *s, int n);
+extern "C" void freefall_text_cover(int x, int y, int w, int h);
+void freefall_text_cover_canvas(const grs_canvas &canvas);	/* bitblt.cpp */
 
 namespace {
 
@@ -812,7 +812,7 @@ static bool term_text(grs_canvas &canvas, const grs_font &f, const int x, int y,
 		}
 		const int lx = x == 0x8000 ? get_centered_x(canvas, f, s) : x;
 		if (n)
-			pedigree_text(ox + lx, oy + y, static_cast<int>(w), f.ft_h, x == 0x8000, colour, line, n);
+			freefall_text(ox + lx, oy + y, static_cast<int>(w), f.ft_h, x == 0x8000, colour, line, n);
 		y += f.ft_h + skip;
 		s = next;
 	}
@@ -821,11 +821,11 @@ static bool term_text(grs_canvas &canvas, const grs_font &f, const int x, int y,
 
 }
 
-void pedigree_text_cover_canvas(const grs_canvas &canvas)
+void freefall_text_cover_canvas(const grs_canvas &canvas)
 {
 	int ox, oy;
 	if (on_screen(canvas, ox, oy))
-		pedigree_text_cover(ox, oy, canvas.cv_bitmap.bm_w, canvas.cv_bitmap.bm_h);
+		freefall_text_cover(ox, oy, canvas.cv_bitmap.bm_w, canvas.cv_bitmap.bm_h);
 }
 #endif
 

@@ -5,7 +5,7 @@
  * terms and a link to the Git history.
  */
 /*
- * Pedigree: video in the terminal.
+ * FreeFall: video in the terminal.
  *
  * Made from similar/arch/sdl/gr.cpp, the SDL software video layer.  The
  * canvas is the same 8-bit buffer the software renderer always drew into;
@@ -34,8 +34,8 @@
 #include "config.h"
 #include "d_range.h"
 #include "physfsx.h"
-#include "pedigree_term.h"
-#include "pedigree_text.h"
+#include "freefall_term.h"
+#include "freefall_text.h"
 #include "object.h"
 #include "d_levelstate.h"
 #include "kconfig.h"
@@ -48,14 +48,14 @@
 extern "C" {
 #include "av_keys.h"
 #include "av_overlay.h"
-#include "pedigree_hud.h"
+#include "freefall_hud.h"
 #include "av_pictures.h"
 #include "av_render.h"
 #include "av_term.h"
 #include "libretro.h"
 }
 
-namespace pedigree {
+namespace freefall {
 
 namespace {
 
@@ -153,8 +153,8 @@ void choose_resolution(unsigned &w, unsigned &h)
 	h = gh * k;
 }
 
-/* The Picture setting, kept in pedigree.cfg in the player's folder. */
-constexpr char picture_file[] = "pedigree.cfg";
+/* The Picture setting, kept in freefall.cfg in the player's folder. */
+constexpr char picture_file[] = "freefall.cfg";
 int picture = 0;
 
 int read_saved_picture()
@@ -240,7 +240,7 @@ SDL_Keycode sdl_key(unsigned code)
 
 void push_key(SDL_Keycode sym, bool down)
 {
-	if (const char *const dbg = std::getenv("PEDIGREE_DEBUG"))
+	if (const char *const dbg = std::getenv("FREEFALL_DEBUG"))
 		if (FILE *f = std::fopen(dbg, "a"))
 		{
 			std::fprintf(f, "key %d %s scan=%d t=%u\n", static_cast<int>(sym), down ? "down" : "up",
@@ -338,7 +338,7 @@ void term_shutdown()
 void term_fatal(const char *message)
 {
 	term_shutdown();
-	fprintf(stderr, "pedigree: %s\n", message);
+	fprintf(stderr, "freefall: %s\n", message);
 }
 
 int term_take_args(int argc, char **&argv)
@@ -347,10 +347,10 @@ int term_take_args(int argc, char **&argv)
 	 * video driver. */
 	SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
 	/* Windows has no start script: the state folder and the data folder
-	 * beside the program come from here (term/pedigree_home.c), -hogdir
+	 * beside the program come from here (term/freefall_home.c), -hogdir
 	 * added unless one was given. */
 	static char hogdir[1024];
-	bool add_hogdir = pedigree_home_prepare(hogdir, sizeof(hogdir));
+	bool add_hogdir = freefall_home_prepare(hogdir, sizeof(hogdir));
 	for (int i = 1; i < argc; ++i)
 		if (!std::strcmp(argv[i], "-hogdir"))
 			add_hogdir = false;
@@ -379,7 +379,7 @@ int term_take_args(int argc, char **&argv)
 	argv[out] = nullptr;
 	if (opt.video && !av_backend_find(opt.video))
 	{
-		std::fprintf(stderr, "pedigree: no picture called \"%s\" (have %s)\n", opt.video, av_backend_names());
+		std::fprintf(stderr, "freefall: no picture called \"%s\" (have %s)\n", opt.video, av_backend_names());
 		std::exit(2);
 	}
 	return out;
@@ -473,7 +473,7 @@ namespace dcx {
 /* SDL2 code elsewhere in the engine names the main window; there is none. */
 SDL_Window *g_pRebirthSDLMainWindow;
 
-using namespace pedigree;
+using namespace freefall;
 
 void gr_flip()
 {
@@ -490,11 +490,11 @@ void gr_flip()
 		*dst++ = c >> 8;
 		*dst++ = c;
 	}
-	pedigree_text_screen(canvas_w, canvas_h, colours.data());
-	pedigree_hud_frame_done();
+	freefall_text_screen(canvas_w, canvas_h, colours.data());
+	freefall_hud_frame_done();
 	av_render_submit(rgb.data(), canvas_w, canvas_h, canvas_w * 3);
-	/* PEDIGREE_FRAME=path: keep the latest frame as a PPM, for tests. */
-	static const char *const frame_path = getenv("PEDIGREE_FRAME");
+	/* FREEFALL_FRAME=path: keep the latest frame as a PPM, for tests. */
+	static const char *const frame_path = getenv("FREEFALL_FRAME");
 	if (frame_path)
 		if (FILE *f = fopen(frame_path, "wb"))
 		{
@@ -502,8 +502,8 @@ void gr_flip()
 			fwrite(rgb.data(), 1, rgb.size(), f);
 			fclose(f);
 		}
-	/* PEDIGREE_FRAMES=dir: also keep a numbered frame every half second. */
-	static const char *const frames_dir = getenv("PEDIGREE_FRAMES");
+	/* FREEFALL_FRAMES=dir: also keep a numbered frame every half second. */
+	static const char *const frames_dir = getenv("FREEFALL_FRAMES");
 	if (frames_dir)
 	{
 		static fix64 last_kept;
@@ -537,7 +537,7 @@ void gr_toggle_fullscreen()
 
 namespace dsx {
 
-using namespace pedigree;
+using namespace freefall;
 
 int gr_set_mode(screen_mode)
 {
@@ -567,7 +567,7 @@ int gr_init()
 	if (installed)
 		return -1;
 	if (av_term_init() != 0)
-		Error(DXX_OURS("Pedigree", "Freefall") " needs a terminal: stdin and stdout must be one.");
+		Error("FreeFall needs a terminal: stdin and stdout must be one.");
 	term_up = true;
 	std::atexit(term_shutdown);
 	if (opt.video)
@@ -616,7 +616,7 @@ void gr_close()
 
 namespace dcx {
 
-using namespace pedigree;
+using namespace freefall;
 
 namespace {
 
@@ -673,18 +673,18 @@ void gr_palette_read(palette_array_t &pal)
 
 }
 
-namespace pedigree {
+namespace freefall {
 
-/* PEDIGREE_DEBUG=file: four times a second (PEDIGREE_DEBUG_HZ=n for n),
+/* FREEFALL_DEBUG=file: four times a second (FREEFALL_DEBUG_HZ=n for n),
  * where the ship is and how it is driven, and the state of play: level,
  * flying or not, reactor down, countdown, dead (a test aid, which the
  * autopilot tools/test/pilot.py reads; nothing is written without the
  * variable). */
 void debug_tick()
 {
-	static const char *const path = std::getenv("PEDIGREE_DEBUG");
+	static const char *const path = std::getenv("FREEFALL_DEBUG");
 	static const int hz = [] {
-		const char *const v = std::getenv("PEDIGREE_DEBUG_HZ");
+		const char *const v = std::getenv("FREEFALL_DEBUG_HZ");
 		const int n = v ? std::atoi(v) : 4;
 		return n > 0 && n <= 100 ? n : 4;
 	}();

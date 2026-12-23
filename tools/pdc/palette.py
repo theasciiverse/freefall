@@ -28,7 +28,7 @@ def _ramp(h, s, n=16):
 
 
 def default_palette():
-    """Pedigree's base palette: a 32-step grey ramp, thirteen 16-step hue
+    """FreeFall's base palette: a 32-step grey ramp, thirteen 16-step hue
     ramps, fourteen hot colours for glows, then the two reserved slots."""
     cols = [(i / 31, i / 31, i / 31) for i in range(32)]
     hues = [0.0, 0.05, 0.09, 0.14, 0.22, 0.33, 0.45, 0.5, 0.56, 0.63,

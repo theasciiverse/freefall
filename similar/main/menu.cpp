@@ -95,14 +95,14 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #include "partial_range.h"
 #include <memory>
 #if DXX_USE_TERM
-#include "term/pedigree_term.h"
-/* Pedigree: menu items that mean nothing in a terminal are left out. */
+#include "term/freefall_term.h"
+/* FreeFall: menu items that mean nothing in a terminal are left out. */
 #define DXX_NOT_IN_TERM(X)
 #else
 #define DXX_NOT_IN_TERM(X)	X
 #endif
 #include <utility>
-#include "pedigree_text.h"
+#include "freefall_text.h"
 
 // Menu IDs...
 
@@ -722,8 +722,8 @@ static void draw_copyright(grs_canvas &canvas, grs_font &game_font)
 	const auto bm_h = canvas.cv_bitmap.bm_h;
 	gr_string(canvas, game_font, 0x8000, bm_h - line_spacing, TXT_COPYRIGHT);
 	gr_set_fontcolor(canvas, BM_XRGB(25, 0, 0), TRANSPARENCY_COLOR);
-#if DXX_PEDIGREE
-	gr_string(canvas, game_font, 0x8000, bm_h - (line_spacing * 2), "Pedigree " PEDIGREE_VERSION);	/* Pedigree */
+#if DXX_OWN_CONTENT
+	gr_string(canvas, game_font, 0x8000, bm_h - (line_spacing * 2), "FreeFall " FREEFALL_VERSION);	/* FreeFall */
 #else
 	gr_string(canvas, game_font, 0x8000, bm_h - (line_spacing * 2), DESCENT_VERSION);
 #endif
@@ -2096,13 +2096,13 @@ void hud_config()
 }
 
 #if DXX_USE_TERM
-/* Pedigree: gives the engine the resolution the terminal and picture want,
+/* FreeFall: gives the engine the resolution the terminal and picture want,
  * the way the resolution menu applies a new mode.  Runs after a Picture
  * change and, through term_resolution_hook, after a terminal resize. */
 void term_apply_resolution()
 {
 	unsigned w, h;
-	pedigree::term_resolution(w, h);
+	freefall::term_resolution(w, h);
 	const screen_mode new_mode{static_cast<uint16_t>(w), static_cast<uint16_t>(h)};
 	if (new_mode == Game_screen_mode && new_mode == grd_curscreen->get_screen_mode())
 		return;
@@ -2118,29 +2118,29 @@ void term_apply_resolution()
 	game_init_render_sub_buffers(*grd_curcanv, 0, 0, w, h);
 }
 
-[[maybe_unused]] const bool term_resolution_hook_set = (pedigree::term_resolution_hook = term_apply_resolution, true);
+[[maybe_unused]] const bool term_resolution_hook_set = (freefall::term_resolution_hook = term_apply_resolution, true);
 
-/* Pedigree: how the terminal draws the game.  Choosing one switches the
+/* FreeFall: how the terminal draws the game.  Choosing one switches the
  * picture at once and gives the engine the resolution that suits it. */
 struct picture_menu_items
 {
-	std::array<newmenu_item, pedigree::term_picture_count> m;
-	std::array<int, pedigree::term_picture_count> number;
+	std::array<newmenu_item, freefall::term_picture_count> m;
+	std::array<int, freefall::term_picture_count> number;
 	unsigned count{0}, current{0};
 	picture_menu_items()
 	{
-		const auto now = pedigree::term_picture();
+		const auto now = freefall::term_picture();
 		/* Mosaic (7) is listed after Sextants; the numbers stay as saved. */
 		static constexpr int order[] = {0, 1, 7, 6, 2, 3, 4, 5};
-		static_assert(std::size(order) == pedigree::term_picture_count);
+		static_assert(std::size(order) == freefall::term_picture_count);
 		for (const int n : order)
 		{
-			if (!pedigree::term_picture_available(n))
+			if (!freefall::term_picture_available(n))
 				continue;
 			if (n == now)
 				current = count;
 			number[count] = n;
-			nm_set_item_radio(m[count], pedigree::term_picture_name(n), n == now, 0);
+			nm_set_item_radio(m[count], freefall::term_picture_name(n), n == now, 0);
 			++count;
 		}
 	}
@@ -2164,16 +2164,16 @@ struct picture_menu : picture_menu_items, passive_newmenu
 		}
 		if (event.type == event_type::window_close)
 			for (unsigned i = 0; i < count; ++i)
-				if (m[i].value && number[i] != pedigree::term_picture())
+				if (m[i].value && number[i] != freefall::term_picture())
 				{
-					pedigree::term_set_picture(number[i]);
+					freefall::term_set_picture(number[i]);
 					term_apply_resolution();
 				}
 		return newmenu::event_handler(event);
 	}
 };
 
-/* Pedigree: the terminal sets the size; the player picks the Picture. */
+/* FreeFall: the terminal sets the size; the player picks the Picture. */
 #define DXX_GRAPHICS_SCREEN_ITEM(VERB)	\
 	DXX_MENUITEM(VERB, MENU, "Picture...", opt_gr_screenres)	\
 

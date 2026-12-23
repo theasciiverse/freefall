@@ -243,7 +243,7 @@ constexpr struct player_config::KeySettings DefaultKeySettings{
 		// Bank right
 		KEY_E, KEY_PAD9,
 #if DXX_USE_TERM
-		/* Pedigree: a plain terminal never reports Ctrl on its own, so the
+		/* FreeFall: a plain terminal never reports Ctrl on its own, so the
 		 * guns are on Space (and Ctrl where the terminal does report it). */
 		// Fire primary
 		KEY_SPACEBAR, KEY_LCTRL,
@@ -713,7 +713,7 @@ namespace {
 #endif
 
 #include "kconfig.ui-table.cpp"
-#include "pedigree_text.h"
+#include "freefall_text.h"
 
 /* Validate that every `kc_item` in every kc_* array satisfies the `requires`
  * expression.

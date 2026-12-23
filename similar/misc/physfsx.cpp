@@ -33,7 +33,7 @@
 #include "partial_range.h"
 
 #ifndef DXX_ENABLE_ENVIRONMENT_VARIABLE_DXX_REBIRTH_HOME
-#if defined(__unix__) || (defined(_WIN32) && DXX_USE_TERM)	/* Pedigree: Windows too, set by term/pedigree_home.c */
+#if defined(__unix__) || (defined(_WIN32) && DXX_USE_TERM)	/* FreeFall: Windows too, set by term/freefall_home.c */
 #define DXX_ENABLE_ENVIRONMENT_VARIABLE_DXX_REBIRTH_HOME	1
 #else
 #define DXX_ENABLE_ENVIRONMENT_VARIABLE_DXX_REBIRTH_HOME	0

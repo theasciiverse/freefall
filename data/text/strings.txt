@@ -9,7 +9,7 @@
 8	TXT_SOUND_DISABLED	Sound is off.
 9	TXT_CANT_INIT_GFX	Graphics could not start (error %d)
 10	TXT_EXTRA_LIFE	EXTRA SHIP!
-11	TXT_COPYRIGHT	Pedigree, an Asciiverse game
+11	TXT_COPYRIGHT	FreeFall, an Asciiverse game
 12	TXT_BLUE	Blue
 13	TXT_RED	Red
 14	TXT_YELLOW	Gold
@@ -530,7 +530,7 @@
 529	TXT_HAT2_U	HAT2 U
 530	TXT_HAT2_D	HAT2 D
 531	TXT_WARP_TO_LEVEL	Jump to which level?
-532	TXT_TRADEMARK	Pedigree: our own mines, our own robots.
+532	TXT_TRADEMARK	FreeFall: our own mines, our own robots.
 533	TXT_NET_SYNC_FAILED	Could not join the game.\nData went missing on the way.\nCheck your network\nand try again.
 534	TXT_DONE	done
 535	TXT_I_AM_A	Caught red-handed:

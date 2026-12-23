@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds Pedigree for a release on macOS and on Windows (in MSYS2), as
-# asciiverse/build.sh does on Linux. Leaves build/release/pedigree (macOS)
-# or build/release/pedigree.exe (Windows).
+# Builds FreeFall for a release on macOS and on Windows (in MSYS2), as
+# asciiverse/build.sh does on Linux. Leaves the engines in build/release/lib/
+# and, on macOS, the first screen in build/release/freefall.
 #
-# The game data, build/data/pedigree.hog, is the same everywhere: the
+# The game data, build/data/freefall.hog, is the same everywhere: the
 # release workflow makes it once on Linux and puts it there first; without
 # it this script makes it (Python 3 with numpy and Pillow).
 #
@@ -85,7 +85,7 @@ cmake_lib() {    # tarball folder options...
     -DPHYSFS_BUILD_SHARED=OFF -DPHYSFS_BUILD_STATIC=ON -DPHYSFS_BUILD_TEST=OFF \
     -DPHYSFS_BUILD_DOCS=OFF
 # Windows: SDL's pkg-config file asks for a window program (-mwindows);
-# Pedigree is a console program (SConstruct gives -mconsole).
+# FreeFall is a console program (SConstruct gives -mconsole).
 if [ $OS = windows ]; then
     for pc in "$P"/lib/pkgconfig/sdl2.pc "$P"/lib/pkgconfig/SDL2_mixer.pc; do
         [ -f "$pc" ] && sed -i 's/ -mwindows//g' "$pc"
@@ -109,7 +109,7 @@ EOF
     PKGCONFIG=$R/pkg-config
 fi
 
-[ -f build/data/pedigree.hog ] || python3 -m tools.pdc.build
+[ -f build/data/freefall.hog ] || python3 -m tools.pdc.build
 
 if [ $OS = macos ]; then
     # PhysicsFS (IOKit, Foundation) and SDL (iconv) static want these, and
@@ -117,7 +117,7 @@ if [ $OS = macos ]; then
     LINKFLAGS="$ARCHFLAGS -L$P/lib -Wl,-framework,IOKit -Wl,-framework,Foundation -liconv"
     EXTRA="macos_add_frameworks=0"
     CPPFLAGS=
-    OUT=build/release/pedigree
+    EXE=
 else
     LINKFLAGS="-L$P/lib -static"
     RC=$(command -v windres || command -v llvm-windres)
@@ -125,17 +125,33 @@ else
     # clang's newer unused warnings stay warnings: CPPFLAGS come after the
     # -Werror=unused SConstruct adds (rbaudio.cpp, digiobj.cpp)
     CPPFLAGS="-Wno-error=unused-but-set-variable -Wno-error=unused-but-set-global"
-    OUT=build/release/pedigree.exe
+    EXE=.exe
 fi
 # C files (term/) take CC and CFLAGS from the environment (SConstruct)
 export CC CFLAGS="$ARCHFLAGS"
-# shellcheck disable=SC2086
-PKG_CONFIG="$PKGCONFIG" ${SCONS:-scons} -j4 d1x=0 d2x=1 sdl2=1 opengl=0 term=1 sdlmixer=1 \
-    sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir=build/release \
-    PKG_CONFIG="$PKGCONFIG" CXX="$CXX" CXXFLAGS="-O2 -Wno-error $ARCHFLAGS" \
-    CPPFLAGS="$CPPFLAGS" LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
-    { grep -n -E 'Undefined|undefined|ld: |error:|\"_' build/release/config.log | tail -40; exit 1; }
-src=build/release/d2x-rebirth/d2x-rebirth
-[ -f "$src" ] || src=$src.exe
-cp "$src" "$OUT"
-strip "$OUT" 2>/dev/null || llvm-strip "$OUT"
+# The three engines, as in build.sh
+rm -rf build/release/lib && mkdir -p build/release/lib
+engine() {    # name program options...
+    name=$1 prog=$2; shift 2
+    # shellcheck disable=SC2086
+    PKG_CONFIG="$PKGCONFIG" ${SCONS:-scons} -j4 "$@" sdl2=1 opengl=0 term=1 sdlmixer=1 \
+        sdlimage=0 screenshot=none use_tracker=0 lto=0 builddir="build/release/$name" \
+        PKG_CONFIG="$PKGCONFIG" CXX="$CXX" CXXFLAGS="-O2 -Wno-error $ARCHFLAGS" \
+        CPPFLAGS="$CPPFLAGS" LINKFLAGS="$LINKFLAGS" register_install_target=0 $EXTRA ||
+        { grep -n -E 'Undefined|undefined|ld: |error:|\"_' "build/release/$name/config.log" | tail -40; exit 1; }
+    src=build/release/$name/$prog/$prog
+    [ -f "$src" ] || src=$src.exe
+    cp "$src" "build/release/lib/$name$EXE"
+    strip "build/release/lib/$name$EXE" 2>/dev/null || llvm-strip "build/release/lib/$name$EXE"
+}
+engine reach d2x-rebirth d1x=0 d2x=1
+engine descent1 d1x-rebirth d1x=1 d2x=0 originals=1
+engine descent2 d2x-rebirth d1x=0 d2x=1 originals=1
+
+# The first screen. On Windows the workflow builds it beforehand, outside
+# MSYS2 (the MSVC target, its C runtime linked in).
+if [ $OS = macos ]; then
+    [ "$ARCH" = arm64 ] && T=aarch64-apple-darwin || T=x86_64-apple-darwin
+    env -u CFLAGS cargo build --release --locked --manifest-path launcher/Cargo.toml --target $T
+    cp launcher/target/$T/release/freefall build/release/freefall
+fi

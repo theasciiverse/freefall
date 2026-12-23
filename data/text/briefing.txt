@@ -179,5 +179,5 @@ and someone said your family's name.
 Nobody was surprised.
 $C1
 
-Thank you for playing Pedigree.
+Thank you for playing FreeFall.
 $S

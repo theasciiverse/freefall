@@ -100,11 +100,11 @@ static int platform_raw(void)
     struct sigaction sa;
 
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) {
-        fprintf(stderr, "pedigree: stdin/stdout must be a terminal\n");
+        fprintf(stderr, "freefall: stdin/stdout must be a terminal\n");
         return -1;
     }
     if (tcgetattr(STDIN_FILENO, &saved) != 0) {
-        perror("pedigree: tcgetattr");
+        perror("freefall: tcgetattr");
         return -1;
     }
     t = saved;
@@ -114,7 +114,7 @@ static int platform_raw(void)
     t.c_cc[VMIN] = 0;
     t.c_cc[VTIME] = 0;
     if (tcsetattr(STDIN_FILENO, TCSAFLUSH, &t) != 0) {
-        perror("pedigree: tcsetattr");
+        perror("freefall: tcsetattr");
         return -1;
     }
     raw_on = 1;
@@ -346,7 +346,7 @@ static int platform_raw(void)
 {
     hin = GetStdHandle(STD_INPUT_HANDLE);
     hout = GetStdHandle(STD_OUTPUT_HANDLE);
-    /* Pedigree: when the standard handles were redirected (a log file,
+    /* FreeFall: when the standard handles were redirected (a log file,
      * a pipe) but a console is attached, draw on the console itself */
     if (!GetConsoleMode(hin, &saved_in))
         hin = CreateFileA("CONIN$", GENERIC_READ | GENERIC_WRITE,
@@ -357,7 +357,7 @@ static int platform_raw(void)
                            FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                            OPEN_EXISTING, 0, NULL);
     if (!GetConsoleMode(hin, &saved_in) || !GetConsoleMode(hout, &saved_out)) {
-        fprintf(stderr, "pedigree: stdin/stdout must be a console\n");
+        fprintf(stderr, "freefall: stdin/stdout must be a console\n");
         return -1;
     }
     saved_cp_in = GetConsoleCP();
@@ -365,7 +365,7 @@ static int platform_raw(void)
     if (!SetConsoleMode(hout, saved_out | ENABLE_PROCESSED_OUTPUT |
                                   ENABLE_VIRTUAL_TERMINAL_PROCESSING |
                                   DISABLE_NEWLINE_AUTO_RETURN)) {
-        fprintf(stderr, "pedigree: this console does not understand "
+        fprintf(stderr, "freefall: this console does not understand "
                 "escape codes (Windows 10 1809 or newer is needed)\n");
         return -1;
     }
@@ -374,7 +374,7 @@ static int platform_raw(void)
     if (!SetConsoleMode(hin, ENABLE_VIRTUAL_TERMINAL_INPUT |
                                  ENABLE_EXTENDED_FLAGS)) {
         SetConsoleMode(hout, saved_out);
-        fprintf(stderr, "pedigree: this console cannot send escape codes "
+        fprintf(stderr, "freefall: this console cannot send escape codes "
                 "as input (Windows 10 1809 or newer is needed)\n");
         return -1;
     }

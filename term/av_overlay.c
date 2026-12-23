@@ -1,18 +1,18 @@
-/* Pedigree: terminal text over the picture.
+/* FreeFall: terminal text over the picture.
  *
  * The interface is Aftershock's (av_overlay.h): the half-block family asks
  * for it while laying out cells, other backends get it emitted after the
- * frame.  What Pedigree shows is a status line in the bottom row while
+ * frame.  What FreeFall shows is a status line in the bottom row while
  * flying: shields, energy, the gun and missiles, miners, lives, score and
  * the countdown, in real terminal characters, where the engine's own
  * corner text would be a few blurred pixels.  The engine reports it while
- * drawing its HUD (pedigree_hud.h); menus and briefings keep the bar empty.
+ * drawing its HUD (freefall_hud.h); menus and briefings keep the bar empty.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "av_overlay.h"
 #include "av_term.h"
-#include "pedigree_hud.h"
+#include "freefall_hud.h"
 
 #include <pthread.h>
 #include <stdio.h>
@@ -30,9 +30,9 @@
 #define C_ALARM     RGB(255, 70, 50)
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static struct pedigree_hud reported, shown;
+static struct freefall_hud reported, shown;
 static int have_reported, in_flight;
-static char msg_reported[PEDIGREE_HUD_MESSAGES][80], msg_shown[PEDIGREE_HUD_MESSAGES][80];
+static char msg_reported[FREEFALL_HUD_MESSAGES][80], msg_shown[FREEFALL_HUD_MESSAGES][80];
 static int n_msg_reported, n_msg_shown;
 
 /* The engine's own text (menus, briefings, score screens), as lines. */
@@ -52,7 +52,7 @@ typedef struct {
 } text_frame;
 static text_frame text_building, text_shown;
 
-int pedigree_text(int x, int y, int w, int h, int centred, int colour, const char *s, int n)
+int freefall_text(int x, int y, int w, int h, int centred, int colour, const char *s, int n)
 {
     text_frame *f = &text_building;          /* engine thread only */
     text_line *l;
@@ -61,7 +61,7 @@ int pedigree_text(int x, int y, int w, int h, int centred, int colour, const cha
         static FILE *dbg;
         static int tried;
         if (!tried) {
-            const char *pth = getenv("PEDIGREE_TEXTLOG");
+            const char *pth = getenv("FREEFALL_TEXTLOG");
             tried = 1;
             dbg = pth ? fopen(pth, "w") : NULL;
         }
@@ -106,7 +106,7 @@ int pedigree_text(int x, int y, int w, int h, int centred, int colour, const cha
     return 1;
 }
 
-void pedigree_text_cover(int x, int y, int w, int h)
+void freefall_text_cover(int x, int y, int w, int h)
 {
     text_frame *f = &text_building;
     int i, k = 0;
@@ -121,31 +121,31 @@ void pedigree_text_cover(int x, int y, int w, int h)
     f->n = k;
 }
 
-void pedigree_text_screen(int w, int h, const unsigned colours[256])
+void freefall_text_screen(int w, int h, const unsigned colours[256])
 {
     text_building.screen_w = w;
     text_building.screen_h = h;
     memcpy(text_building.palette, colours, sizeof text_building.palette);
 }
 
-void pedigree_hud_messages(const char *const *lines, int n)
+void freefall_hud_messages(const char *const *lines, int n)
 {
     int i;
 
-    if (n > PEDIGREE_HUD_MESSAGES)
-        n = PEDIGREE_HUD_MESSAGES;
+    if (n > FREEFALL_HUD_MESSAGES)
+        n = FREEFALL_HUD_MESSAGES;
     for (i = 0; i < n; i++)
         snprintf(msg_reported[i], sizeof msg_reported[i], "%s", lines[i]);
     n_msg_reported = n;
 }
 
-void pedigree_hud_report(const struct pedigree_hud *hud)
+void freefall_hud_report(const struct freefall_hud *hud)
 {
     reported = *hud;            /* engine thread only */
     have_reported = 1;
 }
 
-void pedigree_hud_frame_done(void)
+void freefall_hud_frame_done(void)
 {
     pthread_mutex_lock(&lock);
     in_flight = have_reported;
@@ -196,7 +196,7 @@ static int field(line *l, int c, const char *label, const char *value, uint32_t 
 
 static void build(line *l, int cols)
 {
-    struct pedigree_hud h;
+    struct freefall_hud h;
     int flying, c, i;
     char buf[64];
 
@@ -253,7 +253,7 @@ static void build(line *l, int cols)
 }
 
 /* The messages on show now (copied under the lock). */
-static int take_messages(char out[PEDIGREE_HUD_MESSAGES][80])
+static int take_messages(char out[FREEFALL_HUD_MESSAGES][80])
 {
     int n;
 
@@ -355,7 +355,7 @@ void av_overlay_apply_cells(int cols, int rows, uint32_t *top, uint32_t *bot,
                             uint32_t *ch, size_t stride)
 {
     static line l;
-    char msgs[PEDIGREE_HUD_MESSAGES][80];
+    char msgs[FREEFALL_HUD_MESSAGES][80];
     int c, n, m;
 
     if (rows < 2 || cols < 1)
@@ -483,7 +483,7 @@ void av_overlay_emit(int cols, int rows, int origin_col, int origin_row)
         out[o++] = (char)l.ch[c];
     }
     {
-        char msgs[PEDIGREE_HUD_MESSAGES][80];
+        char msgs[FREEFALL_HUD_MESSAGES][80];
         int n = take_messages(msgs), m;
 
         for (m = 0; m < n && m < rows - 1; m++) {

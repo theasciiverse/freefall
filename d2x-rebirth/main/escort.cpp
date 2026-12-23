@@ -23,7 +23,7 @@ COPYRIGHT 1993-1999 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
  *
  */
 
-#include "pedigree_text.h"
+#include "freefall_text.h"
 #include <ranges>
 #include "dxxsconf.h"
 #include <stdio.h>		// for printf()
