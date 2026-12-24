@@ -66,7 +66,9 @@ Pedigree's pilots and saved games are brought along on the first start
   42424 while open, so host first.
 - Fixed in 0.11.1: a guest killed by the host saw the host at -1
   (`multi_do_kill_host` took the sender for the player who died). It is
-  DXX-Rebirth's issue 796, open there; not yet sent upstream.
+  DXX-Rebirth's issue 796; sent upstream 2026-12-24 as their PR 950, from
+  the fork sandbranch/dxx-rebirth (branch `multi-kill-host-victim`, also
+  local here; keep both until it is merged).
 - Open: The Cinder Reach has one start per level and a match needs eight
   ("Not enough start positions").
 - Open: without key releases (no kitty protocol), a second press of the same
