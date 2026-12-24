@@ -43,6 +43,21 @@ Pedigree's pilots and saved games are brought along on the first start
 - `launcher/THIRD-PARTY.txt` lists the crates' licenses: refresh it when
   the dependencies change.
 
+## Multiplayer (checked 2026-12-24)
+
+- Two copies on one machine: start both with `-no-tracker` (keeps the game
+  off the public list) and different `-udp_myport`; the second joins by
+  "Join game manually", localhost, port 42424. The LAN search holds port
+  42424 while open, so host first.
+- Fixed in 0.11.1: a guest killed by the host saw the host at -1
+  (`multi_do_kill_host` took the sender for the player who died). It is
+  DXX-Rebirth's issue 796, open there; not yet sent upstream.
+- Open: The Cinder Reach has one start per level and a match needs eight
+  ("Not enough start positions").
+- Open: without key releases (no kitty protocol), a second press of the same
+  key within 0.55 s is taken for the first still held (`hold_press` in
+  term/av_keys.c): "hello" arrives as "helo", quick double Downs move one.
+
 ## What was checked (2026-11-27)
 
 - **No free data set exists.** Freescent (2007) is placeholders with no
