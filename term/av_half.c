@@ -270,14 +270,94 @@ static void split_cell(cell *k, const uint8_t *src, int stride, int w,
     }
 }
 
+/* Lays the text over the cells of the new frame and sends those that differ
+ * from what the terminal shows. */
+void av_cells_send(void)
+{
+    int r, c, cur_r = -1, cur_c = -1, changed = 0;
+    uint32_t fg = 0xffffffff, bg = 0xffffffff;
+
+    if (!cur || !prev || grid_w < 1 || grid_h < 1)
+        return;
+    av_overlay_apply_cells(grid_w, grid_h, &cur[0].top, &cur[0].bot,
+                           &cur[0].ch, sizeof(cell));
+
+    out_len = 0;
+    out_str("\033[?2026h", 8);
+    if (force_full)
+        out_str("\033[0m", 4);
+
+    for (r = 0; r < grid_h; r++) {
+        for (c = 0; c < grid_w; c++) {
+            cell *k = &cur[r * grid_w + c];
+            cell *o = &prev[r * grid_w + c];
+
+            if (!force_full && k->top == o->top && k->bot == o->bot &&
+                k->ch == o->ch)
+                continue;
+            changed++;
+            if (cur_r != r || cur_c != c) {
+                out_str("\033[", 2);
+                out_num(conf.origin_row + r);
+                out_str(";", 1);
+                out_num(conf.origin_col + c);
+                out_str("H", 1);
+            }
+            if (k->ch) {
+                /* Text, or a picture's own symbol: top is the ink, bot
+                 * the paper. */
+                if (fg != k->top) { out_rgb("\033[38;2;", k->top); fg = k->top; }
+                if (bg != k->bot) { out_rgb("\033[48;2;", k->bot); bg = k->bot; }
+                out_utf8(k->ch & ~AV_CELL_PICTURE);
+            } else if (k->top == k->bot) {
+                if (bg != k->bot) { out_rgb("\033[48;2;", k->bot); bg = k->bot; }
+                out_str(" ", 1);
+            } else {
+                if (fg != k->top) { out_rgb("\033[38;2;", k->top); fg = k->top; }
+                if (bg != k->bot) { out_rgb("\033[48;2;", k->bot); bg = k->bot; }
+                out_str("\xe2\x96\x80", 3);
+            }
+            cur_r = r;
+            cur_c = c + 1;
+        }
+    }
+    out_str("\033[?2026l", 8);
+    if (out && (changed || force_full))
+        av_term_write_raw(out, out_len);
+    force_full = 0;
+
+    {
+        cell *t = prev;
+        prev = cur;
+        cur = t;
+    }
+}
+
+int av_cells_start(const av_config *cfg, int rows)
+{
+    conf = *cfg;
+    return alloc_grid(cfg->cols > 0 ? cfg->cols : 1, rows);
+}
+
+void av_cells_put(int col, int row, uint32_t fg, uint32_t bg, uint32_t ch)
+{
+    cell *k;
+
+    if (!cur || col < 0 || row < 0 || col >= grid_w || row >= grid_h)
+        return;
+    k = &cur[row * grid_w + col];
+    /* A space is a cell of one colour, a full block one of the other. */
+    k->top = ch == ' ' ? bg : fg;
+    k->bot = ch == 0x2588 ? fg : bg;
+    k->ch = ch == ' ' || ch == 0x2588 || ch == 0x2580 ? 0 : ch | AV_CELL_PICTURE;
+}
+
+
 static void half_frame(const uint8_t *src, int w, int h, int stride)
 {
     int pw, ph, ox, oy;         /* picture size and offset, in grid pixels */
     int gw = grid_w, gh = (grid_h - av_overlay_reserved_rows()) * 2;
     int x, y, r, c;
-    uint32_t fg = 0xffffffff, bg = 0xffffffff;
-    int cur_r = -1, cur_c = -1;
-    int changed = 0;
 
     if (!cur || gw <= 0 || gh <= 0 || w <= 0 || h <= 0)
         return;
@@ -332,48 +412,7 @@ static void half_frame(const uint8_t *src, int w, int h, int stride)
         }
     }
 
-    av_overlay_apply_cells(grid_w, grid_h, &cur[0].top, &cur[0].bot,
-                           &cur[0].ch, sizeof(cell));
-
-    out_len = 0;
-    out_str("\033[?2026h", 8);
-    if (force_full)
-        out_str("\033[0m", 4);
-
-    for (r = 0; r < grid_h; r++) {
-        for (c = 0; c < grid_w; c++) {
-            cell *k = &cur[r * grid_w + c];
-            cell *o = &prev[r * grid_w + c];
-
-            if (!force_full && k->top == o->top && k->bot == o->bot &&
-                k->ch == o->ch)
-                continue;
-            changed++;
-            if (cur_r != r || cur_c != c) {
-                out_str("\033[", 2);
-                out_num(conf.origin_row + r);
-                out_str(";", 1);
-                out_num(conf.origin_col + c);
-                out_str("H", 1);
-            }
-            if (k->ch) {
-                /* Text: top is the ink, bot the paper. */
-                if (fg != k->top) { out_rgb("\033[38;2;", k->top); fg = k->top; }
-                if (bg != k->bot) { out_rgb("\033[48;2;", k->bot); bg = k->bot; }
-                out_utf8(k->ch);
-            } else if (k->top == k->bot) {
-                if (bg != k->bot) { out_rgb("\033[48;2;", k->bot); bg = k->bot; }
-                out_str(" ", 1);
-            } else {
-                if (fg != k->top) { out_rgb("\033[38;2;", k->top); fg = k->top; }
-                if (bg != k->bot) { out_rgb("\033[48;2;", k->bot); bg = k->bot; }
-                out_str("\xe2\x96\x80", 3);
-            }
-            cur_r = r;
-            cur_c = c + 1;
-        }
-    }
-    out_str("\033[?2026l", 8);
+    av_cells_send();
 
     /* Development aid: AV_DUMP_FRAME=path writes the 150th engine frame as
      * a PPM, to compare picture modes away from a terminal. */
@@ -384,22 +423,12 @@ static void half_frame(const uint8_t *src, int w, int h, int stride)
         if (dump && ++n == 150) {
             FILE *f = fopen(dump, "wb");
             if (f) {
-                int y;
                 fprintf(f, "P6\n%d %d\n255\n", w, h);
                 for (y = 0; y < h; y++)
                     fwrite(src + (size_t)y * stride, 3, (size_t)w, f);
                 fclose(f);
             }
         }
-    }
-    if (out && (changed || force_full))
-        av_term_write_raw(out, out_len);
-    force_full = 0;
-
-    {
-        cell *t = prev;
-        prev = cur;
-        cur = t;
     }
 }
 

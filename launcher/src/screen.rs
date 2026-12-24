@@ -5,7 +5,8 @@ use crate::games::{self, ALL, Game};
 use crate::{install, shaft};
 use ratatui::Frame;
 use ratatui::crossterm::event::{self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEventKind, KeyModifiers};
-use ratatui::crossterm::execute;
+use ratatui::crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
+use ratatui::crossterm::{execute, queue};
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -33,6 +34,8 @@ pub struct Menu {
     copy: Option<Copy>,
     job: Option<Job>,
     start: Instant,
+    /// Whether the shaft moves: see whole_frames(). None: not asked yet.
+    moves: Option<bool>,
 }
 
 /// Handing over one's own copy.
@@ -50,7 +53,7 @@ struct Job {
 
 impl Menu {
     pub fn new() -> Menu {
-        Menu { sel: 0, ready: [false; 5], note: None, copy: None, job: None, start: Instant::now() }
+        Menu { sel: 0, ready: [false; 5], note: None, copy: None, job: None, start: Instant::now(), moves: None }
     }
 
     fn look(&mut self) {
@@ -77,11 +80,63 @@ impl Menu {
 pub fn run(m: &mut Menu) -> Result<Option<Game>, String> {
     m.look();
     let mut term = ratatui::try_init().map_err(|e| format!("this needs a terminal ({e})"))?;
+    if m.moves.is_none() {
+        m.moves = Some(whole_frames());
+        log::debug!("whole frames: {:?}", m.moves);
+    }
     let _ = execute!(std::io::stdout(), EnableBracketedPaste);
     let r = steps(m, &mut term);
     let _ = execute!(std::io::stdout(), DisableBracketedPaste);
     ratatui::restore();
     r
+}
+
+/// The moment of the fall shown where the shaft stands still.
+const STILL: f32 = 3.0;
+
+/// Asks the terminal whether it can hold back a frame until it is complete
+/// (synchronized output, mode 2026). Without that a moving background
+/// flickers behind the menu (GNOME Terminal, David 2026-12-24), so it stands
+/// still. The second question, which every terminal answers, ends the wait.
+#[cfg(unix)]
+fn whole_frames() -> bool {
+    use std::io::Write;
+    if unsafe { libc::isatty(0) } == 0 {
+        return false;
+    }
+    let mut out = std::io::stdout();
+    if out.write_all(b"\x1b[?2026$p\x1b[c").and_then(|_| out.flush()).is_err() {
+        return false;
+    }
+    let (mut got, end) = (Vec::new(), Instant::now() + Duration::from_millis(500));
+    loop {
+        let left = end.saturating_duration_since(Instant::now()).as_millis() as libc::c_int;
+        let mut p = libc::pollfd { fd: 0, events: libc::POLLIN, revents: 0 };
+        if left == 0 || unsafe { libc::poll(&mut p, 1, left) } <= 0 {
+            return can_hold(&got);
+        }
+        let mut b = [0u8; 64];
+        let n = unsafe { libc::read(0, b.as_mut_ptr().cast(), b.len()) };
+        if n <= 0 {
+            return can_hold(&got);
+        }
+        got.extend_from_slice(&b[..n as usize]);
+        // the answer to the second question: ESC [ ? ... c
+        if got.windows(3).enumerate().any(|(i, w)| w == b"\x1b[?" && got[i + 3..].iter().find(|c| c.is_ascii_alphabetic()) == Some(&b'c')) {
+            return can_hold(&got);
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn whole_frames() -> bool {
+    false
+}
+
+/// 1 is on and 2 is off: it knows the mode. 0 is unknown, 4 never on.
+#[cfg(unix)]
+fn can_hold(got: &[u8]) -> bool {
+    [b"\x1b[?2026;1$y", b"\x1b[?2026;2$y"].iter().any(|a| got.windows(a.len()).any(|w| w == *a))
 }
 
 fn steps(m: &mut Menu, term: &mut ratatui::DefaultTerminal) -> Result<Option<Game>, String> {
@@ -104,8 +159,12 @@ fn steps(m: &mut Menu, term: &mut ratatui::DefaultTerminal) -> Result<Option<Gam
                 }
             }
         }
-        term.draw(|f| draw(f, m)).map_err(|e| e.to_string())?;
-        let next = Instant::now() + Duration::from_millis(80);
+        // the terminal shows each frame whole, never half of one
+        let _ = queue!(std::io::stdout(), BeginSynchronizedUpdate);
+        let drawn = term.draw(|f| draw(f, m)).map(|_| ()).map_err(|e| e.to_string());
+        let _ = execute!(std::io::stdout(), EndSynchronizedUpdate);
+        drawn?;
+        let next = Instant::now() + Duration::from_millis(if m.moves == Some(true) { 50 } else { 100 });
         while event::poll(next.saturating_duration_since(Instant::now())).map_err(|e| e.to_string())? {
             match event::read().map_err(|e| e.to_string())? {
                 Event::Paste(t) => {
@@ -288,7 +347,7 @@ fn bold(c: Color) -> Style {
 
 fn draw(f: &mut Frame, m: &Menu) {
     let area = f.area();
-    shaft::draw(area, f.buffer_mut(), m.start.elapsed().as_secs_f32());
+    shaft::draw(area, f.buffer_mut(), if m.moves == Some(true) { m.start.elapsed().as_secs_f32() } else { STILL });
     let w = area.width.min(if m.copy.is_some() { 80 } else { 66 });
     let inner = w.saturating_sub(6) as usize;
     let (mut l, keys, title) = if let Some(c) = &m.copy { copy_lines(m, c, inner) } else { menu_lines(m, inner) };
@@ -445,5 +504,16 @@ mod tests {
             m.copy = None;
             shown(&m, w, h);
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod asks {
+    #[test]
+    fn only_a_terminal_that_knows_the_mode_can_hold_a_frame() {
+        assert!(super::can_hold(b"\x1b[?2026;2$y\x1b[?62;22c"));
+        assert!(!super::can_hold(b"\x1b[?2026;4$y\x1b[?61;1;21;22c")); // GNOME Terminal 0.84
+        assert!(!super::can_hold(b"\x1b[?2026;0$y\x1b[?1;2c"));
+        assert!(!super::can_hold(b"\x1b[?1;2c"));
     }
 }

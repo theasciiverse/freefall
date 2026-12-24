@@ -43,6 +43,16 @@ void av_config_init(av_config *cfg)
     cfg->origin_row = 1;
 }
 
+int av_draws_cells(const av_backend *be, const av_config *cfg)
+{
+#ifdef AV_HAVE_CHAFA
+    if (be == &av_backend_chafa)
+        return cfg->color == AV_COLOR_TRUE;
+#endif
+    (void)cfg;
+    return av_half_family(be);
+}
+
 const av_backend *av_backend_find(const char *name)
 {
     size_t i;

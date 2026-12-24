@@ -43,6 +43,21 @@ Pedigree's pilots and saved games are brought along on the first start
 - `launcher/THIRD-PARTY.txt` lists the crates' licenses: refresh it when
   the dependencies change.
 
+## Flicker (2026-12-24)
+
+- GNOME Terminal (VTE 0.84) has no synchronized output (it answers mode 2026
+  with 4, permanently off), so nothing may be painted twice and a waiting
+  screen must send nothing.
+- Pictures that work out cells (half blocks, sextants, Braille, and chafa in
+  24-bit color, Mosaic included) go through `av_cells_*` in term/av_half.c:
+  text laid over the cells, only changes sent. Before 0.11.2 Mosaic sent
+  22 MB/s in a waiting menu. Caca, and chafa with fewer colors, still paint
+  the text over the picture every frame.
+- The render thread draws at most 60 frames a second.
+- The first screen asks for mode 2026 (`whole_frames` in
+  launcher/src/screen.rs) and moves its shaft only where it is there.
+- Test with the player's own Picture setting, not only the default.
+
 ## Multiplayer (checked 2026-12-24)
 
 - Two copies on one machine: start both with `-no-tracker` (keeps the game

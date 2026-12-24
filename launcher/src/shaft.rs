@@ -17,16 +17,25 @@ pub fn draw(area: Rect, buf: &mut Buffer, t: f32) {
         let depth = 0.5 / r;
         // the wall, and how far along it
         let (wall, along) = if x.abs() > y.abs() { (if x > 0.0 { 0 } else { 2 }, y / r) } else { (if y > 0.0 { 1 } else { 3 }, x / r) };
-        let z = depth + t * 1.6;
-        let panel = (z.floor() as i32 + ((along + 1.0) * 2.0).floor() as i32 + wall) & 1;
+        let z = depth + t * 0.6;
+        // Soft-edged panels, as wide an edge as a pixel covers, and none at
+        // all far down: hard ones blink on and off as they go by.
+        let blur = (depth * depth * 4.0 / h).max(0.04);
+        let wave = |v: f32, e: f32| ((v * std::f32::consts::PI).sin() / (e * std::f32::consts::PI)).clamp(-1.0, 1.0);
+        let detail = (1.0 - blur).clamp(0.0, 1.0);
+        let panel = wave(z, blur) * wave((along + 1.0) * 2.0, 0.08) * detail * if wall & 1 == 0 { 1.0 } else { -1.0 };
         let fade = (1.0 / (1.0 + depth * 0.42)).min(1.0);
         // a lamp on every sixth ring of panels
-        let lamp = (z / 6.0).fract() < 0.07 && along.abs() < 0.5;
-        let near = 1.0 - ((z / 6.0).fract() - 0.03).abs().min(1.0);
-        let (r, g, b) = if lamp { (255.0, 176.0, 72.0) } else { (74.0 + 52.0 * near, 62.0 + 26.0 * near, 78.0) };
-        let k = fade * if lamp { 1.0 } else { [0.62, 0.9][panel as usize] * [0.95, 1.0, 0.8, 0.6][wall as usize] };
-        // steps of six: fewer colours change, so fewer bytes are sent
-        let q = |v: f32| ((v * k / 6.0).round() * 6.0).min(255.0) as u8;
+        let ring = z - (z / 6.0).round() * 6.0;
+        let soft = |v: f32, e: f32| (v / e + 0.5).clamp(0.0, 1.0);
+        let lamp = soft(0.21 - ring.abs(), blur.max(0.08)) * soft(0.5 - along.abs(), 0.06) * detail;
+        // its light on the walls, brightest beside it
+        let near = (1.0 - ring.abs() / 3.0).powi(2);
+        let k = fade * (0.76 + 0.09 * panel) * [0.95, 1.0, 0.8, 0.6][wall as usize];
+        let mix = |stone: f32, light: f32| stone * k * (1.0 - lamp) + light * fade * lamp;
+        let (r, g, b) = (mix(74.0 + 52.0 * near, 200.0), mix(62.0 + 26.0 * near, 138.0), mix(78.0, 56.0));
+        // steps of six: fewer colors change, so fewer bytes are sent
+        let q = |v: f32| ((v / 6.0).round() * 6.0).min(255.0) as u8;
         Color::Rgb(q(r), q(g), q(b))
     };
     for cy in 0..area.height {

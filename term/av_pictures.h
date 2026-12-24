@@ -57,6 +57,18 @@ unsigned av_pictures_mask(void);
 extern const av_backend av_backend_half, av_backend_sextant,
                         av_backend_braille;
 int av_half_family(const av_backend *be);
+/* The same way of drawing for a backend that works out its own cells
+ * (chafa in 24-bit colour): start a grid, put every cell of a frame, then
+ * send.  The text goes over the cells first and only what changed is sent,
+ * so a still menu sends nothing and nothing is ever painted twice (it
+ * flickered in terminals without synchronised output). */
+#define AV_CELL_PICTURE 0x40000000u     /* a symbol of the picture, not text */
+int av_cells_start(const av_config *cfg, int rows);
+void av_cells_put(int col, int row, uint32_t fg, uint32_t bg, uint32_t ch);
+void av_cells_send(void);
+/* Whether be, set up as cfg, draws through the grid (and so lays out the
+ * text itself). */
+int av_draws_cells(const av_backend *be, const av_config *cfg);
 void av_half_resolution(int cols, int rows, int *w, int *h);
 
 #ifdef AV_HAVE_CHAFA

@@ -17,7 +17,7 @@
 #include <cstddef>
 
 /* Shown on the main menu and in the log. */
-#define FREEFALL_VERSION "0.11.1"
+#define FREEFALL_VERSION "0.11.2"
 
 extern "C" int freefall_home_prepare(char *hogdir, std::size_t cap);
 

@@ -8,6 +8,7 @@
  */
 #include "av_pictures.h"
 #include "av_term.h"
+#include "av_overlay.h"
 
 #include <chafa.h>
 #include <stdlib.h>
@@ -90,7 +91,11 @@ static int build(const av_config *cfg)
     canvas = chafa_canvas_new(cc);
     chafa_canvas_config_unref(cc);
     chafa_symbol_map_unref(map);
-    return canvas ? 0 : -1;
+    if (!canvas)
+        return -1;
+    if (av_draws_cells(&av_backend_chafa, cfg))
+        return av_cells_start(cfg, conf.rows + av_overlay_reserved_rows());
+    return 0;
 }
 
 static int chafa_init(const av_config *cfg)
@@ -148,6 +153,22 @@ static void chafa_frame(const uint8_t *rgb, int w, int h, int stride)
         stride = pstride;
     }
     chafa_canvas_draw_all_pixels(canvas, CHAFA_PIXEL_RGB8, rgb, w, h, stride);
+    if (av_draws_cells(&av_backend_chafa, &conf)) {
+        int c, r;
+
+        for (r = 0; r < conf.rows; r++)
+            for (c = 0; c < conf.cols; c++) {
+                gint fg, bg;
+                gunichar ch = chafa_canvas_get_char_at(canvas, c, r);
+
+                chafa_canvas_get_colors_at(canvas, c, r, &fg, &bg);
+                /* -1: not used by this symbol. */
+                av_cells_put(c, r, fg < 0 ? 0 : (uint32_t)fg,
+                             bg < 0 ? 0 : (uint32_t)bg, ch ? ch : ' ');
+            }
+        av_cells_send();
+        return;
+    }
     s = chafa_canvas_print(canvas, term_info);
     if (!s)
         return;

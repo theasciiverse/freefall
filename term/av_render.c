@@ -12,11 +12,13 @@
  */
 #include "av_render.h"
 #include "av_overlay.h"
+#include "av_clock.h"
 #include "av_term.h"
 
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 typedef struct {
     uint8_t *px;
@@ -61,8 +63,7 @@ static void apply_requests(const av_backend *nbe, const av_config *ncfg,
 static void draw(const frame_buf *f)
 {
     be->frame(f->px, f->w, f->h, f->stride);
-    /* Our half-block family lays out the text itself. */
-    if (!av_half_family(be))
+    if (!av_draws_cells(be, &cfg))
         av_overlay_emit(cfg.cols, cfg.rows + av_overlay_reserved_rows(),
                         cfg.origin_col, cfg.origin_row);
 }
@@ -97,8 +98,21 @@ static void *render_loop(void *arg)
         pthread_mutex_unlock(&lock);
 
         apply_requests(nbe, &ncfg, sw, reconf);
-        if (have)
+        if (have) {
+            /* No more than 60 frames a second: the menus run at hundreds,
+             * and no terminal shows them.  The newest frame is never lost,
+             * it waits its turn. */
+            const double start = av_now();
+            double left;
+
             draw(&drawing);
+            left = 1.0 / 60 - (av_now() - start);
+            if (left > 0) {
+                struct timespec nap = { 0, (long)(left * 1e9) };
+
+                nanosleep(&nap, NULL);
+            }
+        }
 
         pthread_mutex_lock(&lock);
     }
